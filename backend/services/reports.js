@@ -41,25 +41,65 @@ const FORMATS = {
   days: '#,##0.00',
   datetime: 'dd-mmm-yyyy hh:mm',
   date: 'dd-mmm-yyyy',
+  month: 'mmm-yyyy',
 };
+const DATE_TYPES = new Set(['datetime', 'date', 'month']);
 
 function cleanText(value) {
   const text = String(value).replace(ILLEGAL_XML, '');
   return text.length > MAX_CELL_CHARS ? `${text.slice(0, MAX_CELL_CHARS)}...` : text;
 }
 
-// A wall-clock string ("YYYY-MM-DD HH:MM:SS") becomes a Date holding the same wall-clock time in UTC, so Excel shows exactly
-// what ManageEngine shows, whatever timezone the reader's computer is in.
+// A wall-clock string ("YYYY-MM-DD HH:MM:SS", "YYYY-MM-DD", a month "YYYY-MM", or a month label as the screens show it, "Mar '26" or
+// "Mar 2026") becomes a Date holding the same wall-clock time in UTC, so Excel shows exactly what ManageEngine shows, whatever timezone
+// the reader's computer is in. A month becomes its first day.
+const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTH_LABEL = /^([A-Za-z]{3}) '?(\d{2}|\d{4})$/;
 function wallClockDate(value) {
   if (!value) return null;
-  const text = String(value).trim().replace(' ', 'T');
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  let text = String(value).trim();
+  const label = MONTH_LABEL.exec(text);
+  if (label) {
+    const month = MONTH_NAMES.indexOf(label[1].toLowerCase());
+    return month < 0 ? null : new Date(Date.UTC(label[2].length === 2 ? 2000 + Number(label[2]) : Number(label[2]), month, 1));
+  }
+  if (/^\d{4}-\d{2}$/.test(text)) text += '-01';
+  text = text.replace(' ', 'T');
   const ms = Date.parse(text.length === 10 ? `${text}T00:00:00Z` : `${text}Z`);
   return Number.isNaN(ms) ? null : new Date(ms);
 }
 
+// Which kind of date a value sent by the browser is, or null when it is not one.
+const DATE_SHAPES = [
+  [/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/, 'datetime'],
+  [/^\d{4}-\d{2}-\d{2}$/, 'date'],
+  [/^\d{4}-\d{2}$/, 'month'],
+  [MONTH_LABEL, 'month'],
+];
+function dateKind(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  const shape = DATE_SHAPES.find(([pattern]) => pattern.test(text));
+  return shape && wallClockDate(text) ? shape[1] : null;
+}
+
+// A browser table's column is a date column when every filled cell is the same kind of date.
+function columnType(rows, i) {
+  let kind = null;
+  for (const row of rows) {
+    const value = row[i];
+    if (value === null || value === undefined || value === '') continue;
+    const k = dateKind(value);
+    if (!k || (kind && kind !== k)) return 'text';
+    kind = k;
+  }
+  return kind || 'text';
+}
+
 function cellValue(value, type) {
   if (value === null || value === undefined || value === '') return null;
-  if (type === 'datetime' || type === 'date') return wallClockDate(value);
+  if (DATE_TYPES.has(type)) return wallClockDate(value);
   if (type === 'int' || type === 'decimal' || type === 'pct' || type === 'days') {
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
@@ -129,10 +169,14 @@ function writeSheet(workbook, sheet, used) {
 
   const header = ws.getRow(1);
   header.height = 22;
-  header.eachCell(cell => {
+  header.eachCell((cell, n) => {
     cell.font = HEADER_FONT;
     cell.fill = HEADER_FILL;
     cell.alignment = HEADER_ALIGN;
+    // A column headed by a date (a month across the top of a matrix) gets a real date there too.
+    const column = columns[n - 1];
+    const when = column?.headerType ? wallClockDate(column.label) : null;
+    if (when) { cell.value = when; cell.numFmt = column.headerFormat || FORMATS[column.headerType]; cell.alignment = { ...HEADER_ALIGN, horizontal: 'left' }; }
   });
   header.commit();
 
@@ -210,6 +254,7 @@ function summaryRows(s) {
 function summarySheet(title, filters, generatedAt, pairs, extraRows = []) {
   const rows = [
     ['Report', titled(title), 'text'], ['Time measured', basisLabel(filters.basis), 'text'], ['Filters applied', describeFilters(filters), 'text'],
+    ...(filters.from ? [['Closed from', filters.from, 'date']] : []), ...(filters.to ? [['Closed to', filters.to, 'date']] : []),
     ['Generated', generatedAt, 'datetime'], ...extraRows, ...pairs,
   ];
   return { name: 'Summary', columns: ['Measure', { label: 'Value', type: 'text', width: 46 }], rows: rows.map(([m, v]) => [m, v]), rowTypes: rows.map(r => r[2]), plain: true, firstColumnWidth: 42 };
@@ -262,13 +307,13 @@ const handlingSheets = (data, extra = []) => [
   { name: 'Reassignments', columns: ['Times reassigned', { label: 'SRs', type: 'int' }, { label: 'Share (%)', type: 'pct' }], rows: data.handling.reassignments.map(b => [b.label, b.count, b.pct]) },
   { name: 'First reply time', columns: ['First reply within', { label: 'SRs', type: 'int' }, { label: 'Share (%)', type: 'pct' }], rows: data.handling.responses.map(b => [b.label, b.count, b.pct]) },
   { name: 'Idle open SRs', columns: ['No activity for', { label: 'Open SRs', type: 'int' }, { label: 'Share (%)', type: 'pct' }], rows: data.handling.idle.map(b => [b.label, b.count, b.pct]) },
-  { name: 'Handling by month', columns: ['Month closed', { label: 'SRs closed', type: 'int' }, { label: 'Reassigned (%)', type: 'pct' }, { label: 'Reopened (%)', type: 'pct' },
+  { name: 'Handling by month', columns: [{ label: 'Month closed', type: 'month' }, { label: 'SRs closed', type: 'int' }, { label: 'Reassigned (%)', type: 'pct' }, { label: 'Reopened (%)', type: 'pct' },
     { label: 'Average reassignments', type: 'text' }, { label: 'Median first reply (min)', type: 'int' }],
   rows: data.handling.trend.map(r => [r.key, r.closed, r.reassigned_pct, r.reopened_pct, r.avg_reassignments, r.median_first_response_minutes]) },
   ...extra,
 ];
 
-const GROUP_COLUMNS = label => [label, { label: 'SRs closed', type: 'int' }, { label: 'Open now', type: 'int' }, { label: 'Average (days)', type: 'days' },
+const GROUP_COLUMNS = (label, type = 'text') => [{ label, type }, { label: 'SRs closed', type: 'int' }, { label: 'Open now', type: 'int' }, { label: 'Average (days)', type: 'days' },
   { label: 'Median (days)', type: 'days' }, { label: '90th percentile (days)', type: 'days' }, { label: 'Closed by due time (%)', type: 'pct' }];
 const groupRow = r => [r.key, r.closed, r.open, days(r.avg_minutes), days(r.median_minutes), days(r.p90_minutes), r.sla_met_pct];
 
@@ -333,8 +378,8 @@ async function dashboardReport(filters) {
           days(t.handling.avg_active_minutes), t.handling.stale_7d]),
       },
       ...handlingSheets(data),
-      { name: 'By month closed', columns: GROUP_COLUMNS('Month'), rows: data.trend.map(groupRow) },
-      { name: 'Weekly flow', columns: ['Week starting', { label: 'SRs started', type: 'int' }, { label: 'SRs closed', type: 'int' }, { label: 'Backlog at week end', type: 'int' }],
+      { name: 'By month closed', columns: GROUP_COLUMNS('Month', 'month'), rows: data.trend.map(groupRow) },
+      { name: 'Weekly flow', columns: [{ label: 'Week starting', type: 'date' }, { label: 'SRs started', type: 'int' }, { label: 'SRs closed', type: 'int' }, { label: 'Backlog at week end', type: 'int' }],
         rows: data.flow.map(w => [w.key, w.assigned, w.closed, w.backlog]) },
       { name: 'By category', columns: GROUP_COLUMNS('Category'), rows: data.categories.map(groupRow) },
       { name: 'By priority', columns: GROUP_COLUMNS('Priority'), rows: data.priorities.map(groupRow) },
@@ -347,7 +392,7 @@ async function dashboardReport(filters) {
         rows: [['Closed by the due time', data.sla.met], ['Closed after the due time', data.sla.missed], ['No due time recorded', data.sla.no_due_date]] },
       { name: 'Closed by weekday and hour', columns: ['Day', ...Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, '0')}:00`, type: 'int' }))],
         rows: heat.days.map((d, i) => [d, ...heat.grid[i]]) },
-      { name: 'Technician by month', columns: ['Technician', ...matrix.months.map(m => ({ label: `${m} closed`, type: 'int' })), { label: 'Total closed', type: 'int' }],
+      { name: 'Technician by month', columns: ['Technician', ...matrix.months.map(m => ({ label: m, type: 'int', headerType: 'month', headerFormat: 'mmm-yyyy" closed"' })), { label: 'Total closed', type: 'int' }],
         rows: matrix.rows.map(r => [r.technician, ...matrix.months.map(m => r.months[m]?.closed ?? 0), r.total]) },
       sr.sheet,
     ],
@@ -397,9 +442,9 @@ async function technicianReport(name, filters) {
           ['Average active time (days)', days(data.handling.summary.avg_active_minutes), days(data.team_handling.avg_active_minutes)],
         ] },
       ]),
-      { name: 'By month closed', columns: [...GROUP_COLUMNS('Month'), { label: 'Team average (days)', type: 'days' }],
+      { name: 'By month closed', columns: [...GROUP_COLUMNS('Month', 'month'), { label: 'Team average (days)', type: 'days' }],
         rows: data.trend.map(r => [...groupRow(r), days(teamTrend.get(r.key)?.avg_minutes)]) },
-      { name: 'Weekly flow', columns: ['Week starting', { label: 'SRs started', type: 'int' }, { label: 'SRs closed', type: 'int' }, { label: 'Backlog at week end', type: 'int' }],
+      { name: 'Weekly flow', columns: [{ label: 'Week starting', type: 'date' }, { label: 'SRs started', type: 'int' }, { label: 'SRs closed', type: 'int' }, { label: 'Backlog at week end', type: 'int' }],
         rows: data.flow.map(w => [w.key, w.assigned, w.closed, w.backlog]) },
       { name: 'By category', columns: [...GROUP_COLUMNS('Category'), { label: 'Team average (days)', type: 'days' }], rows: data.categories.map(r => [...groupRow(r), days(r.team_avg_minutes)]) },
       { name: 'By priority', columns: GROUP_COLUMNS('Priority'), rows: data.priorities.map(groupRow) },
@@ -446,10 +491,11 @@ function validateTables(body) {
     if (!columns.length) throw new ReportInputError('Every sheet needs column names');
     rowCount += rows.length;
     if (rowCount > MAX_ROWS) throw new ReportInputError('Too many rows to export');
+    const cut = rows.map(row => (Array.isArray(row) ? row.slice(0, columns.length) : []));
     return {
       name: cleanText(sheet?.name || 'Data'),
-      columns: columns.map(label => ({ label, type: 'text' })),
-      rows: rows.map(row => (Array.isArray(row) ? row.slice(0, columns.length) : [])),
+      columns: columns.map((label, i) => ({ label, type: columnType(cut, i), ...(dateKind(label) ? { headerType: dateKind(label) } : {}) })),
+      rows: cut,
     };
   });
   return { title: cleanText(body.title || 'Chart data'), note: body.note ? cleanText(body.note) : null, sheets: clean };
@@ -461,7 +507,8 @@ async function tablesReport(body) {
   const info = {
     name: 'About',
     columns: ['Item', { label: 'Detail', width: 60 }],
-    rows: [['Report', titled(title)], ['Generated', new Date().toISOString().slice(0, 16).replace('T', ' ')], ...(note ? [['Filters', note]] : []), ['Source', appName()]],
+    rows: [['Report', titled(title)], ['Generated', analytics.wallClockNow()], ...(note ? [['Filters', note]] : []), ['Source', appName()]],
+    rowTypes: ['text', 'datetime', ...(note ? ['text'] : []), 'text'],
   };
   const buffer = await buildWorkbook({ title, sheets: [first, ...sheets.slice(1), info] });
   return { buffer, filename: filenameFor(title) };
@@ -487,10 +534,11 @@ async function requestReport(id) {
     ['Work logged (min)', a.worklog_minutes], ['Notes', a.notes_count], ['Attachments', a.attachments], ['Group changes', a.group_changes],
     ['Priority changes', a.priority_changes], ['Category changes', a.category_changes], ['Idle (days, open SRs)', days(a.idle_minutes)],
   ];
+  const DATE_ROWS = new Set(['Raised', 'Assigned to technician', 'Completed']);
   const buffer = await buildWorkbook({
     title: `SR ${sr.display_id}`,
     sheets: [
-      { name: 'SR', columns: [{ label: 'Measure', type: 'text', width: 40 }, { label: 'Value', type: 'text', width: 60 }], rows },
+      { name: 'SR', columns: [{ label: 'Measure', type: 'text', width: 40 }, { label: 'Value', type: 'text', width: 60 }], rows, rowTypes: rows.map(([label]) => (DATE_ROWS.has(label) ? 'datetime' : 'text')) },
       { name: 'Timeline', columns: [{ label: '#', type: 'int' }, { label: 'When', type: 'datetime' }, 'Event', 'By', 'Detail', 'From', 'To'],
         rows: sr.events.map(e => [e.seq, e.at, e.kind, e.actor, e.summary, e.from_value, e.to_value]) },
     ],
@@ -498,4 +546,4 @@ async function requestReport(id) {
   return { buffer, filename: filenameFor(`SR_${sr.display_id}`) };
 }
 
-module.exports = { ReportInputError, requestReport, dashboardReport, technicianReport, recordsReport, tablesReport, buildWorkbook, filenameFor, wallClockDate, validateTables };
+module.exports = { ReportInputError, requestReport, dashboardReport, technicianReport, recordsReport, tablesReport, buildWorkbook, filenameFor, wallClockDate, dateKind, validateTables };

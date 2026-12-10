@@ -2,6 +2,9 @@
 
 Newest first. One line per change that matters to a person using or maintaining the app.
 
+## 2026-12-10
+- **Every date in the Excel reports is a real Excel date** (sortable, filterable, usable in formulas): months ("By month closed", "Handling by month", the months across "Technician by month"), "Week starting", the raised / assigned / completed dates of a single-SR report, the closed-date filter (new "Closed from" / "Closed to" rows on the Summary) and "Generated" on chart downloads, which also now uses the portal time zone instead of UTC. Chart and table downloads from the screens turn month labels and dates into Excel dates on the server. Checked with a 42-check read-back of every report type.
+
 ## 2026-11-26
 - **startup.bat repairs damaged libraries**: if the screens fail to build, or a server library cannot be loaded, it installs those libraries afresh and tries again; an install that was cut short is redone from scratch. Fixes "not a valid Win32 application" / "Cannot find native binding" on a new PC, which `npm install` left in place.
 - **Forgot password appears as soon as email is set up**: saving the account under Admin > Connections now updates the sign-in page without a reload, and the Email section says it is needed for that link and for welcome emails.

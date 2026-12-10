@@ -1478,7 +1478,7 @@ module.exports = {
   get MIN_DUE_SAMPLE() { return cfg().minDue; }, get MIN_SAMPLE() { return cfg().minSample; },
   get TAT_BUCKETS() { return cfg().tat; }, get RESPONSE_BUCKETS() { return cfg().reply; }, get REASSIGN_BUCKETS() { return cfg().reassign; },
   aging, applyFilters, handlingSection, summarizeHandling, buildExplore, buildOverview, buildRecords, buildRequest, buildTechnician, distribution, explore, facets,
-  fmtDuration, invalidateCache, loadRecords, minutesBetween, parseFilters, percentile, shapeRecord, summarize, weekStart,
+  fmtDuration, invalidateCache, loadRecords, wallClockNow, minutesBetween, parseFilters, percentile, shapeRecord, summarize, weekStart,
   refreshTechnicianStatus, technicianDirectory,
   // How many technicians are marked inactive, as of the figures last worked out.
   inactiveCount: () => snapshot?.inactive.size || 0,
