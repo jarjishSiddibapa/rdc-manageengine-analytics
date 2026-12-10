@@ -18,6 +18,9 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.3.1"
   },
+  "overrides": {
+    "unzipper": "^0.12.5"
+  },
   "engines": {
     "node": ">=20"
   }
