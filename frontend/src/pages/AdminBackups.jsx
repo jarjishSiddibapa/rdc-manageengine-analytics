@@ -167,7 +167,7 @@ export default function AdminBackups() {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <Stat label="Last backup" value={last ? when(last.started_at) : 'None yet'} hint={last ? formatBytes(last.size_bytes) : 'Run one now to make sure it works'} tone={last ? undefined : 'bad'} />
         <Stat label="Next automatic backup" value={data?.settings.enabled ? when(data.next_run) : 'Off'} hint={data?.settings.enabled ? 'Server time. If the PC is off then, it runs when the app next starts.' : 'Automatic backups are switched off'} />
-        <Stat label="Backups kept" value={`${data ? data.runs.filter(r => r.file_exists).length : 0} (${formatBytes(data?.disk_bytes)})`} hint={`The newest ${data?.settings.keep ?? '-'} are kept`} />
+        <Stat label="Backups kept" value={data?.disk_bytes ? `${data.runs.filter(r => r.file_exists).length} (${formatBytes(data.disk_bytes)})` : data ? data.runs.filter(r => r.file_exists).length : 0} hint={`The newest ${data?.settings.keep ?? '-'} are kept`} />
         <Stat label="Email" value={data?.mail_configured ? 'Ready' : 'Not set up'} hint={data?.mail_configured ? 'Sending with the mail account on the Connections tab' : 'Enter the mail account on the Connections tab'} />
       </div>
 

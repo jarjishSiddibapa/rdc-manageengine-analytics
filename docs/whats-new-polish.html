@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SR Analytics: the polish and speed pass</title>
+<style>
+  :root { --bg:#f4f5fb; --surface:#fff; --ink:#0f1330; --ink2:#5b6185; --line:#dfe2f0; --brand:#4f46e5; --soft:#eeedfd; --muted:#b4b9d4; --bad:#c2410c; --good:#047857; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1122; --surface:#181b31; --ink:#eef0ff; --ink2:#a9aed0; --line:#2c3052; --brand:#8b83ff; --soft:#26284a; --muted:#545a80; --bad:#fb923c; --good:#34d399; } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:15px/1.5 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); padding:24px 16px 48px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:24px; line-height:1.25; }
+  h2 { font-size:17px; margin-bottom:4px; }
+  p.lead, .note { color:var(--ink2); }
+  .note { font-size:12.5px; margin-top:12px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+  button { font:inherit; font-weight:600; cursor:pointer; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 14px; }
+  button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff; }
+  button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  section { display:none; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  section.on { display:block; animation:rise .3s ease-out; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+
+  .race { margin:16px 0; }
+  .race h3 { font-size:13.5px; margin-bottom:6px; }
+  .lane { display:grid; grid-template-columns:52px 1fr 74px; gap:10px; align-items:center; font-size:13px; margin:5px 0; }
+  .lane i { display:block; height:14px; width:0; border-radius:0 4px 4px 0; background:var(--muted); }
+  .lane.now i { background:var(--brand); }
+  .lane span:last-child { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+
+  .phone { width:250px; height:430px; margin:0 auto; border:8px solid var(--ink); border-radius:30px; background:var(--bg); position:relative; overflow:hidden; font-size:11.5px; }
+  .bar { background:var(--surface); border-bottom:1px solid var(--line); padding:8px 10px; font-weight:700; font-size:12.5px; }
+  .screen { padding:10px; display:grid; gap:8px; align-content:start; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:8px; }
+  .over { position:absolute; inset:auto 0 0 0; height:72%; background:var(--surface); border-top:2px solid var(--brand); border-radius:16px 16px 0 0; padding:12px; transform:translateY(105%); transition:transform .35s cubic-bezier(.3,1.2,.5,1); }
+  .over.open { transform:none; }
+  .over.menu { inset:0 30% 0 0; height:auto; border-radius:0; border-top:0; border-right:2px solid var(--brand); transform:translateX(-105%); }
+  .over.menu.open { transform:none; }
+  .over.full { height:100%; border-radius:0; }
+  .over b { display:block; font-size:13px; margin-bottom:8px; }
+  .gone { position:absolute; inset:0; display:none; place-content:center; text-align:center; background:var(--surface); color:var(--bad); font-weight:700; padding:20px; }
+  .gone.open { display:grid; }
+  .say { text-align:center; min-height:24px; font-weight:600; margin-top:10px; }
+  .say.bad { color:var(--bad); } .say.good { color:var(--good); }
+
+  .wide { width:440px; border-collapse:collapse; font-size:10.5px; background:var(--surface); }
+  .wide th, .wide td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; white-space:nowrap; }
+  .run { display:grid; grid-template-columns:1fr auto; gap:2px 8px; }
+  .tag { display:inline-block; background:var(--soft); color:var(--brand); border-radius:5px; padding:0 6px; font-weight:700; }
+  .ok { color:var(--good); font-weight:700; align-self:center; }
+
+  .chart { display:flex; align-items:flex-end; gap:3px; height:150px; border-bottom:1px solid var(--line); margin-top:14px; }
+  .chart i { flex:1 1 0; background:var(--brand); border-radius:4px 4px 0 0; transition:flex .45s ease, opacity .3s; }
+  .chart i.early { flex:0 0 0; opacity:0; margin-right:-3px; }
+  .chart.all i.early { flex:1 1 0; opacity:1; margin-right:0; }
+
+  ul.fix { list-style:none; display:grid; gap:10px; margin-top:12px; }
+  ul.fix li { border-left:3px solid var(--brand); padding:2px 0 2px 12px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The polish and speed pass</h1>
+  <p class="lead">What changed, so you can try it here before trying it in the app.</p>
+
+  <nav aria-label="Topics">
+    <button data-go="speed" aria-pressed="true">Speed</button>
+    <button data-go="back" aria-pressed="false">Back button</button>
+    <button data-go="phone" aria-pressed="false">Phones</button>
+    <button data-go="charts" aria-pressed="false">Charts</button>
+    <button data-go="more" aria-pressed="false">Other fixes</button>
+  </nav>
+
+  <section id="speed" class="on">
+    <h2>Less waiting</h2>
+    <p class="note">Measured on the app's own data. The race is slowed down three times so you can see it.</p>
+    <div class="race">
+      <h3>Status check (runs again and again while the app is open)</h3>
+      <div class="lane"><span>Before</span><i data-ms="994"></i><span>994 ms</span></div>
+      <div class="lane now"><span>Now</span><i data-ms="75"></i><span>75 ms</span></div>
+    </div>
+    <div class="race">
+      <h3>First dashboard after the app starts</h3>
+      <div class="lane"><span>Before</span><i data-ms="1360"></i><span>1.4 s</span></div>
+      <div class="lane now"><span>Now</span><i data-ms="103"></i><span>0.1 s</span></div>
+    </div>
+    <div class="row"><button id="run">Run the race</button></div>
+    <p class="note">The app now works the dashboard out when it starts and after each sync, and remembers the "history still to collect" count.</p>
+  </section>
+
+  <section id="back">
+    <h2>Back closes what is open</h2>
+    <p class="note">Open something, then press Back. Switch between before and now.</p>
+    <div class="row"><button id="bBefore" aria-pressed="false">Before</button><button id="bNow" aria-pressed="true">Now</button></div>
+    <div class="row">
+      <button data-open="sheet">Filters</button><button data-open="menu">Menu</button><button data-open="win">An SR</button><button data-open="full">Full-screen chart</button>
+    </div>
+    <div class="phone">
+      <div class="bar">All SRs</div>
+      <div class="screen"><div class="card">SR 244380 · Invoice generation</div><div class="card">SR 244381 · Batch aborted</div><div class="card">SR 244379 · Cursor not moving</div></div>
+      <div class="over" id="over"><b id="overName"></b><div class="card">…</div></div>
+      <div class="gone" id="gone">You have left the SR list.</div>
+    </div>
+    <div class="row" style="justify-content:center"><button id="backBtn">◀ Back</button></div>
+    <p class="say" id="say" aria-live="polite">Open something first.</p>
+  </section>
+
+  <section id="phone">
+    <h2>Screens that fit a phone</h2>
+    <p class="note">Sync history is the example. The activity log and the SR list got the same treatment.</p>
+    <div class="row"><button id="pBefore" aria-pressed="false">Before</button><button id="pNow" aria-pressed="true">Now</button></div>
+    <div class="phone"><div class="bar">Sync history</div><div class="screen" id="history"></div></div>
+    <p class="say" id="pSay" aria-live="polite"></p>
+    <p class="note">The SR window on a phone is also shorter: 1,522 px to scroll instead of 2,092.</p>
+  </section>
+
+  <section id="charts">
+    <h2>Charts open where the data begins</h2>
+    <p class="note">Months with next to nothing in them no longer push the busy months aside. These bars are an illustration.</p>
+    <div class="chart" id="chart" role="img" aria-label="Illustration of monthly bars with a long empty start"></div>
+    <div class="row"><button id="all" aria-pressed="false">Show all</button></div>
+  </section>
+
+  <section id="more">
+    <h2>Other fixes</h2>
+    <ul class="fix">
+      <li>Technician page: the comparison chart shows readable names on a phone, and "At a glance" no longer says the same thing twice.</li>
+      <li>Dashboard: the report button stays on the filter row on a phone, and heatmap months no longer overlap.</li>
+      <li>Data &amp; sync: the history table no longer scrolls sideways on a laptop, and the next deep sync time is no longer cut off.</li>
+      <li>"Reduce motion" in the system settings now also stops animation delays and smooth scrolling.</li>
+    </ul>
+    <p class="note">To get all this on the app PC: git pull, restart with startup.bat, then press Ctrl+F5.</p>
+  </section>
+</main>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const press = (on, off) => { on.setAttribute('aria-pressed', 'true'); off.setAttribute('aria-pressed', 'false'); };
+
+  all('nav button').forEach(b => b.onclick = () => {
+    all('nav button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    all('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.go));
+    if (b.dataset.go === 'speed') race();
+  });
+
+  function race() {
+    all('.lane i').forEach(bar => {
+      const ms = +bar.dataset.ms;
+      const width = `${ms / 1360 * 100}%`;
+      bar.getAnimations().forEach(a => a.cancel());
+      bar.style.width = width;
+      if (!calm) bar.animate([{ width: '0%' }, { width }], { duration: ms * 3, easing: 'linear' });
+    });
+  }
+  $('#run').onclick = race;
+
+  let now = true, open = null;
+  const names = { sheet: 'Filters', menu: 'Menu', win: 'SR 244380', full: 'SRs closed per month' };
+  const say = (text, tone) => { $('#say').textContent = text; $('#say').className = 'say ' + (tone || ''); };
+  function reset() {
+    open = null;
+    $('#over').className = 'over';
+    $('#gone').classList.remove('open');
+  }
+  all('[data-open]').forEach(b => b.onclick = () => {
+    reset();
+    open = b.dataset.open;
+    $('#overName').textContent = names[open];
+    $('#over').className = 'over ' + (open === 'menu' ? 'menu ' : open === 'full' ? 'full ' : '');
+    requestAnimationFrame(() => requestAnimationFrame(() => $('#over').classList.add('open')));
+    say(`${names[open]} is open. Press Back.`);
+  });
+  $('#backBtn').onclick = () => {
+    if (!open) return say('Open something first.');
+    if (now) { $('#over').classList.remove('open'); say('Closed. You are still on the SR list.', 'good'); }
+    else { $('#gone').classList.add('open'); say('The whole page was left.', 'bad'); }
+    open = null;
+  };
+  $('#bBefore').onclick = () => { now = false; press($('#bBefore'), $('#bNow')); reset(); say('Before: open something, then press Back.'); };
+  $('#bNow').onclick = () => { now = true; press($('#bNow'), $('#bBefore')); reset(); say('Now: open something, then press Back.'); };
+
+  const runs = [['02:18 PM', 'Sync', '2s', '5 new · 21 changed'], ['01:24 PM', 'SR history', '38s', '33 read'], ['01:23 PM', 'Sync', '3s', '9 new · 24 changed'], ['12:54 PM', 'SR history', '41s', '42 read'], ['12:53 PM', 'Sync', '2s', '8 new · 34 changed']];
+  function history(fit) {
+    $('#history').innerHTML = fit
+      ? runs.map(r => `<div class="card run"><span>26-Nov ${r[0]} <span class="tag">${r[1]}</span><br>Took ${r[2]} · ${r[3]}</span><span class="ok">✓ Done</span></div>`).join('')
+      : `<table class="wide"><tr><th>Started</th><th>Type</th><th>Result</th><th>Took</th><th>Started by</th><th>SRs read</th></tr>${runs.map(r => `<tr><td>26-Nov-2026 ${r[0]}</td><td>${r[1]}</td><td>Done</td><td>${r[2]}</td><td>Automatic</td><td>52</td></tr>`).join('')}</table>`;
+    $('#pSay').textContent = fit ? 'Everything is on screen.' : 'The table runs off the side.';
+    $('#pSay').className = 'say ' + (fit ? 'good' : 'bad');
+  }
+  $('#pBefore').onclick = () => { press($('#pBefore'), $('#pNow')); history(false); };
+  $('#pNow').onclick = () => { press($('#pNow'), $('#pBefore')); history(true); };
+  history(true);
+
+  const early = [2, 0, 1, 0, 3, 1, 0, 2, 1, 2, 1, 3];
+  const busy = [40, 62, 70, 66, 81, 75, 90, 84, 96, 78, 88, 100, 92, 72];
+  $('#chart').innerHTML = early.map(v => `<i class="early" style="height:${v || 1}%"></i>`).join('') + busy.map(v => `<i style="height:${v}%"></i>`).join('');
+  $('#all').onclick = () => {
+    const on = $('#chart').classList.toggle('all');
+    $('#all').setAttribute('aria-pressed', String(on));
+    $('#all').textContent = on ? 'Back to where the data begins' : 'Show all';
+  };
+  race();
+</script>
+</body>
+</html>

@@ -2,14 +2,7 @@
 
 Keep this file current. It is the first thing a new session (or a person) reads to continue exactly where the last one stopped, without re-deriving anything. Update it at the end of every piece of work, before starting the next one.
 
-Last updated: 2026-12-12 (animations from dqnamo.com/lab adapted across the screens; before that, 2026-12-10: every date in the Excel reports is a real Excel date; before that: rename, active technicians, filters, new-PC setup, welcome email, network-address links, startup.bat library repair).
-
-## Polish pass: still to check
-
-- Phone width: only All SRs was checked after the changes. Not checked: dashboard, technicians, profile, sync, admin, account, login, forgot password.
-- Desktop: profile, technicians, sync history and admin not re-checked after the changes. Console not re-read.
-- Animations: not audited for polish or reduced motion.
-- Excel suite not re-run (report code unchanged). No HTML explainer yet for this pass.
+Last updated: 2026-12-12 (polish and speed pass over every screen; before that: animations from dqnamo.com/lab adapted across the screens; before that, 2026-12-10: every date in the Excel reports is a real Excel date; before that: rename, active technicians, filters, new-PC setup, welcome email, network-address links, startup.bat library repair).
 
 ## State: all requested work is built and tested
 
@@ -34,9 +27,10 @@ Last updated: 2026-12-12 (animations from dqnamo.com/lab adapted across the scre
 | startup.bat repairs damaged or half-installed libraries | done; the user confirmed the app started on the second PC | reproduced "not a valid Win32 application" in a test copy; damaged build file, interrupted install, damaged server library, offline fallback and a healthy second run all behaved |
 | Browser check (desktop and 375 px): Backups, Settings, Connections, dashboard | done | no horizontal overflow, console clean apart from the expected pre-sign-in 401 |
 | Animations across the app (16 of the 17 lab items; the drop zone does not fit, there is no upload), own code, no new libraries | done | build; browser check at 1366 and 375 px on a throwaway copy of the database; about 11 kB more compressed download; docs/whats-new-animations.html |
+| Polish and speed pass (faster status and first load, Back closes windows, phone layouts, chart and layout fixes, reduced motion) | done | build; browser check of dashboard, technicians, profile, All SRs, sync, admin tabs, account and sign-in at 375 px, and desktop at 1366 px, on a throwaway copy of the database; 42/42 Excel date checks; docs/whats-new-polish.html. Not re-run: the full Excel, role and backup suites |
 
 ## Needs the user (cannot be done by the assistant)
-0. To get the animations: `git pull` on the app PC, restart it with startup.bat, then press Ctrl+F5.
+0. To get the animations and the polish pass: `git pull` on the app PC, restart it with startup.bat, then press Ctrl+F5.
 1. The app was restarted on 2026-11-26 (new code is live). Press Ctrl+F5, then mark inactive technicians under Technicians > Active / inactive. The app now also runs on a second PC: make sure only one PC syncs (docs/SETUP_NEW_PC.md, step 6).
 2. Change the default administrator password after the first sign-in.
 3. Email is set up on this PC (2026-11-26): "Forgot your password?" and welcome emails are on, and the mail server accepted a sample welcome mail. Check that it reached the inbox. HOST=0.0.0.0 is set on this PC, so links use its network address. If the App password was ever shared in a chat or message, replace it under Admin > Connections. The assistant does not type passwords.

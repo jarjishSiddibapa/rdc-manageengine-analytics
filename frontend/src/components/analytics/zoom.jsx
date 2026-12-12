@@ -137,7 +137,7 @@ export function ZoomBar() {
   if (!z?.zoomable || !z.zoomed) return null;
   return (
     <div className="an-zoombar" data-no-export role="status">
-      <span>{z.auto ? 'Showing' : 'Zoomed to'} <b>{z.label || 'part of the chart'}</b>{z.auto ? ' · very little before that' : ''}</span>
+      <span>{z.auto ? 'Showing' : 'Zoomed to'} <b>{z.label || 'part of the chart'}</b></span>
       <span className="grow" />
       <Button size="small" type="text" icon={<LeftOutlined />} onClick={() => z.pan(-1)} disabled={z.range[0] <= 0.0001} aria-label="Earlier" />
       <Button size="small" type="text" icon={<RightOutlined />} onClick={() => z.pan(1)} disabled={z.range[1] >= 0.9999} aria-label="Later" />
@@ -160,7 +160,8 @@ function quietStart(rows, volume) {
 // What a chart calls to get the part of its rows that is visible, plus drag-to-select handlers for the chart element.
 // `label(row)` names a row for the "Zoomed to ..." strip. `drag: false` for charts that cannot map the mouse to a row.
 // `volume(row)` is for time charts: how much is in that period, so the chart can open where the data really begins.
-export function useZoomView(rows, { label, drag = true, volume } = {}) {
+// `latest` is how many periods fit: a narrow screen opens on the most recent ones.
+export function useZoomView(rows, { label, drag = true, volume, latest } = {}) {
   const z = useZoom();
   const n = rows.length;
   const [from, to] = z ? z.range : [0, 1];
@@ -174,9 +175,9 @@ export function useZoomView(rows, { label, drag = true, volume } = {}) {
   // New data with a different number of categories (filters changed): start from the full range again.
   const previousCount = useRef(n);
   useEffect(() => { if (previousCount.current !== n) { previousCount.current = n; z?.fresh(); } }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const start = volume ? quietStart(rows, volume) : 0;
+  const start = Math.max(volume ? quietStart(rows, volume) : 0, latest > MIN_VISIBLE && n > latest ? n - latest : 0);
   const settle = z?.settle;
-  useEffect(() => { if (volume && n) settle?.(start / n); }, [settle, start, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (n && (volume || latest)) settle?.(start / n); }, [settle, start, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [sel, setSel] = useState(null);
   const selRef = useRef(null);

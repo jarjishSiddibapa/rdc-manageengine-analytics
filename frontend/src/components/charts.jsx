@@ -18,6 +18,7 @@ import { compact, fmtInt, niceTicks, rangeTicks, truncate, wrapText } from './an
 import { MIN_VISIBLE, ZoomBar, ZoomButtons, ZoomProvider, ZoomSurface, useChartHeight, useZoom, useZoomView } from './analytics/zoom';
 import '../styles/analytics.css';
 import useScrollFade from './motion/useScrollFade';
+import useBackClose from '../hooks/useBackClose';
 
 // ── The card every chart sits in ───────────────────────────────────────────────────────────────────────────────────────────────
 // Title, definition tooltip, zoom + expand + download toolbar, loading skeleton, error with retry, empty state and a "view as table" switch.
@@ -232,6 +233,7 @@ function ExpandedBody({ legend, children, data }) {
 
 export function ChartCard(props) {
   const [expandedFrom, setExpandedFrom] = useState(null);
+  useBackClose(!!expandedFrom, () => setExpandedFrom(null), 'chartView'); // Back leaves the full-screen chart, not the page
   const ready = !props.loading && !props.error && !!props.data && props.data.rows.length > 0;
   return (
     <ZoomProvider>
@@ -597,8 +599,13 @@ const rampColor = (value, max) => {
 export function Heatmap({ rowLabels, colLabels, values, labelWidth = 130, cellHeight = 26, format = v => v, showValues = true, onSelect, tip, legendLabel = 'Fewer', timeColumns = false }) {
   const z = useZoom();
   const columns = useMemo(() => colLabels.map((c, i) => ({ c, i })), [colLabels]);
-  const zv = useZoomView(columns, { label: r => String(r.c), drag: false, volume: timeColumns ? col => values.reduce((sum, row) => sum + (row[col.i] || 0), 0) : undefined });
   const [ref, measured] = useElementWidth();
+  const zv = useZoomView(columns, {
+    label: r => String(r.c), drag: false,
+    volume: timeColumns ? col => values.reduce((sum, row) => sum + (row[col.i] || 0), 0) : undefined,
+    // Months that fit beside the names at their smallest width; the newest are the ones wanted.
+    latest: timeColumns && measured ? Math.floor((measured - Math.min(labelWidth, measured < 520 ? 100 : labelWidth)) / 15) : undefined,
+  });
   const [hover, setHover] = useState(null);
   const dragFrom = useRef(null);
   const view = zv.view;
@@ -749,12 +756,16 @@ export function DivergingBars({ rows, rowHeight = 30, onSelect }) {
     <Sized height={height}>{w => {
       const lw = Math.round(Math.max(96, Math.min(170, w * 0.34)));
       const maxChars = Math.floor((lw - 6) / 6.6);
+      // On a phone the names are the short ones, and the scale leaves room for "-100%" beside a full bar.
+      const narrow = w < 420;
+      const name = narrow && shown.every(r => r.short) ? 'short' : 'label';
+      const limit = narrow ? 168 : 130;
       return (
         <BarChart width={w} height={height} data={shown} layout="vertical" style={noSelect} margin={{ top: 4, right: 14, left: 4, bottom: 4 }} barCategoryGap="28%" {...handlers}>
           <CartesianGrid stroke={GRID} horizontal={false} />
-          <XAxis type="number" domain={[-130, 130]} ticks={[-100, -50, 0, 50, 100]} tickFormatter={v => `${Math.abs(v)}%`} {...axisProps} height={42}
-            label={{ value: w < 420 ? '← worse     better →' : '← worse than the team          better than the team →', position: 'insideBottom', offset: 0, style: { ...tick, textAnchor: 'middle', fontSize: 11 } }} />
-          <YAxis type="category" dataKey="label" width={lw} tickLine={false} axisLine={false} interval={0} tick={p => <HLabel {...p} maxChars={maxChars} />} />
+          <XAxis type="number" domain={[-limit, limit]} ticks={narrow ? [-100, 0, 100] : [-100, -50, 0, 50, 100]} tickFormatter={v => `${Math.abs(v)}%`} {...axisProps} height={42}
+            label={{ value: narrow ? '← worse     better →' : '← worse than the team          better than the team →', position: 'insideBottom', offset: 0, style: { ...tick, textAnchor: 'middle', fontSize: 11 } }} />
+          <YAxis type="category" dataKey={name} width={lw} tickLine={false} axisLine={false} interval={0} tick={p => <HLabel {...p} maxChars={maxChars} />} />
           <ReferenceLine x={0} stroke={TEXT.muted} />
           <Tooltip {...tooltipProps} cursor={CURSOR_BAND} content={<ChartTooltip title={(l, row) => row?.label}
             rows={payload => [{ name: 'This technician', value: payload[0].payload.mine }, { name: 'Team', value: payload[0].payload.team }]}
@@ -769,7 +780,7 @@ export function DivergingBars({ rows, rowHeight = 30, onSelect }) {
               return <text x={positive ? right + 5 : left - 5} y={y + bh / 2 + 4} textAnchor={positive ? 'start' : 'end'} fontSize={11.5} fontWeight={600} fill={TEXT.primary} fontFamily={FONT}>{row.text}</text>;
             }} />
           </Bar>
-          {selectionArea(zv, shown, 'label', true)}
+          {selectionArea(zv, shown, name, true)}
         </BarChart>
       );
     }}</Sized>

@@ -269,7 +269,8 @@ a { color: var(--brand); }
 * { scrollbar-width: thin; scrollbar-color: rgba(79, 70, 229, 0.28) transparent; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  html { scroll-behavior: auto; }
 }
 
 /* SR handling section */
@@ -309,6 +310,8 @@ a { color: var(--brand); }
 /* ── Filters on a phone ── */
 .filterbar.compact { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
 .filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* On a narrow phone the figures reload by themselves after a sync, so the row keeps its room for the report. */
+@media (max-width: 420px) { .filter-row .an-refresh { display: none; } }
 .filter-basis { width: 100%; }
 .filter-sheet { display: grid; gap: 12px; }
 .filter-hint { margin: 0 0 2px; color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
@@ -325,6 +328,11 @@ a { color: var(--brand); }
 /* ── Admin and data screens ── */
 .toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
 .toolbar .grow { flex: 1; }
+/* Phone: the search box takes the whole row and the two or one filters share the next. */
+@media (max-width: 640px) {
+  .toolbar > .ant-input-affix-wrapper { width: 100% !important; }
+  .toolbar > .ant-select { flex: 1 1 130px; }
+}
 .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .user-cell .sub { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
 .only-mobile { display: none; }

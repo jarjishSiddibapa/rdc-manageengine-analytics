@@ -1157,7 +1157,7 @@ function insights(name, mine, team, ranks, recent) {
   const c = cfg();
   const MIN_SAMPLE = c.minSample;
   const out = [];
-  const add = (tone, text) => out.push({ tone, text });
+  const add = (tone, text, topic) => out.push(topic ? { tone, text, topic } : { tone, text });
   if (!mine.closed && !mine.open) return [{ tone: 'info', text: `${name} has no SRs in the selected period.` }];
 
   if (ranks.closed) add('info', `Closed ${mine.closed} SR${mine.closed === 1 ? '' : 's'} — ranked ${ranks.closed.rank} of ${ranks.closed.of} technicians by volume.`);
@@ -1193,8 +1193,8 @@ function insights(name, mine, team, ranks, recent) {
     add('good', 'Nothing open — the queue is clear.');
   }
   if (recent && (recent.last30 || recent.prev30)) {
-    if (recent.last30 > recent.prev30) add('good', `Closing more lately: ${recent.last30} SRs in the last ${dayWord(c.recentDays)} vs ${recent.prev30} in the ${dayWord(c.recentDays)} before.`);
-    else if (recent.last30 < recent.prev30) add('warn', `Closing fewer lately: ${recent.last30} SRs in the last ${dayWord(c.recentDays)} vs ${recent.prev30} in the ${dayWord(c.recentDays)} before.`);
+    if (recent.last30 > recent.prev30) add('good', `Closing more lately: ${recent.last30} SRs in the last ${dayWord(c.recentDays)} vs ${recent.prev30} in the ${dayWord(c.recentDays)} before.`, 'recent');
+    else if (recent.last30 < recent.prev30) add('warn', `Closing fewer lately: ${recent.last30} SRs in the last ${dayWord(c.recentDays)} vs ${recent.prev30} in the ${dayWord(c.recentDays)} before.`, 'recent');
   }
   return out;
 }

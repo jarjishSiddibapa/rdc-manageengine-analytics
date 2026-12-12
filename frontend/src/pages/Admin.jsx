@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import {
-  Alert, App as AntApp, Button, Dropdown, Form, Input, InputNumber, Modal, Radio, Select, Skeleton, Space, Switch, Table, Tabs, Tag, Typography,
+  Alert, App as AntApp, Button, Dropdown, Form, Grid, Input, InputNumber, Modal, Radio, Select, Skeleton, Space, Switch, Table, Tabs, Tag, Typography,
 } from 'antd';
 import {
   CopyOutlined, DeleteOutlined, EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined, MoreOutlined, PlusOutlined, StopOutlined, CheckCircleOutlined, ReloadOutlined, SearchOutlined, TeamOutlined,
@@ -329,7 +329,7 @@ function Users() {
         <Select allowClear placeholder="Any role" aria-label="Filter by role" value={role} onChange={setRole} style={{ width: 150 }} options={Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))} />
         <Select allowClear placeholder="Any status" aria-label="Filter by status" value={state} onChange={setState} style={{ width: 150 }} options={[{ value: 'active', label: 'Active' }, { value: 'disabled', label: 'Disabled' }]} />
         <span className="grow" />
-        <Text type="secondary" aria-live="polite">{data ? (filtered ? `${users.length} of ${all.length} users` : `${all.length} users`) : ''}</Text>
+        <Text type="secondary" aria-live="polite">{data ? (filtered ? `${users.length} of ${all.length} users` : `${all.length} user${all.length === 1 ? '' : 's'}`) : ''}</Text>
         <Button icon={<ReloadOutlined />} onClick={reload} loading={loading && !!data} aria-label="Refresh users" />
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>Add user</Button>
       </div>
@@ -370,6 +370,7 @@ const ACTION_LABELS = {
 const ACTION_COLOR = { login_failed: 'red', user_deleted: 'red', user_disabled: 'orange', password_reset: 'gold', settings_updated: 'purple', connections_updated: 'purple', sync_started: 'blue', deep_sync_started: 'blue' };
 
 function Activity() {
+  const phone = Grid.useBreakpoint().md === false;
   const [action, setAction] = useState();
   const [typed, setTyped] = useState('');
   const [page, setPage] = useState(1);
@@ -386,6 +387,14 @@ function Activity() {
     { title: 'Detail', dataIndex: 'detail', ellipsis: true, responsive: ['lg'], render: v => v || <Text type="secondary">-</Text> },
     { title: 'From', dataIndex: 'ip', width: 130, responsive: ['xl'], render: v => v || '-' },
   ];
+  // On a phone each entry is one cell (what, who, when), so who did it is not off the side of the screen.
+  const phoneColumns = [{ title: 'Activity', key: 'entry', render: (_, r) => (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <Tag color={ACTION_COLOR[r.action]}>{ACTION_LABELS[r.action] || r.action}</Tag>
+      <div style={{ marginTop: 4 }}>{r.user_email || <Text type="secondary">-</Text>}</div>
+      <Text type="secondary" style={{ fontSize: 12 }}>{at(r.at)}</Text>
+    </div>
+  ) }];
 
   return (
     <>
@@ -398,7 +407,7 @@ function Activity() {
       </div>
       {error && !data ? <ErrorState title="Could not load the activity log" message={error} onRetry={reload} /> : (
         <Table
-          rowKey="id" size="small" loading={loading && !!data} columns={columns} dataSource={data?.entries || []} scroll={{ x: 'max-content' }}
+          rowKey="id" size="small" loading={loading && !!data} columns={phone ? phoneColumns : columns} dataSource={data?.entries || []} scroll={phone ? undefined : { x: 'max-content' }}
           expandable={{ expandedRowRender: r => <div style={{ fontSize: 13 }}><b>{ACTION_LABELS[r.action] || r.action}</b> by {r.user_email || 'nobody'}{r.target ? ` on ${r.target}` : ''}{r.detail ? ` - ${r.detail}` : ''}{r.ip ? ` (from ${r.ip})` : ''}</div>, rowExpandable: () => true }}
           locale={{ emptyText: loading && !data ? <Skeleton active title={false} paragraph={{ rows: 4 }} /> : <div className="empty-block"><SearchOutlined /><b>Nothing matches</b></div> }}
           pagination={{ current: page, pageSize: size, total: data?.total || 0, showSizeChanger: true, showTotal: (t, r) => `${r[0]}-${r[1]} of ${t.toLocaleString()}`, onChange: (p, s) => { setPage(p); setSize(s); } }}

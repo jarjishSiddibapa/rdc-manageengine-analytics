@@ -17,6 +17,7 @@ import BrandMark from '../components/ui/BrandMark';
 import OfflineBanner from '../components/ui/OfflineBanner';
 import { ErrorBoundary } from '../components/ui/ErrorState';
 import { PageSkeleton } from '../components/ui/LoadingNotice';
+import useBackClose from '../hooks/useBackClose';
 
 const TITLES = [
   ['/technicians/', 'Technician'], ['/technicians', 'Technicians'], ['/srs', 'All SRs'], ['/sync', 'Data & sync'], ['/admin', 'Admin'], ['/account', 'My account'], ['/', 'Team dashboard'],
@@ -93,6 +94,8 @@ export default function AppShell() {
   const firstPath = useRef(location.pathname);
 
   const closeMenu = useCallback((restoreFocus = false) => { setOpen(false); if (restoreFocus) menuBtnRef.current?.focus(); }, []);
+  // Back closes the phone menu. A link chosen in it replaces the menu's history entry, so Back from the new page is one step.
+  useBackClose(open, closeMenu, 'menu');
   useEffect(() => { setOpen(false); }, [location.pathname]);
   useEffect(() => { if (!mobile) setOpen(false); }, [mobile]);
   useEffect(() => { document.title = `${titleFor(location.pathname, config.app_name)} · ${config.app_name}`; }, [location.pathname, config.app_name]);
@@ -134,7 +137,7 @@ export default function AppShell() {
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to content</a>
       <aside className={`sidebar${open ? ' open' : ''}`} ref={sidebarRef} inert={hidden} aria-label="Main" id="sidebar">
         <div className="sidebar-top">
-          <NavLink to="/" className="brand" aria-label={`${config.app_name} - Team dashboard`}>
+          <NavLink to="/" replace={open} className="brand" aria-label={`${config.app_name} - Team dashboard`}>
             <BrandMark />
             <div className="brand-name">{brandLines(config.app_name)}<small>{config.sidebar_subtitle}</small></div>
           </NavLink>
@@ -142,12 +145,12 @@ export default function AppShell() {
         </div>
         <nav aria-label="Pages" className="nav">
           <div className="nav-label">Analytics</div>
-          <NavLink to="/" end className={link}><AppstoreOutlined />Team dashboard</NavLink>
-          <NavLink to="/technicians" className={link}><TeamOutlined />Technicians</NavLink>
-          <NavLink to="/srs" className={link}><TableOutlined />All SRs</NavLink>
+          <NavLink to="/" end replace={open} className={link}><AppstoreOutlined />Team dashboard</NavLink>
+          <NavLink to="/technicians" replace={open} className={link}><TeamOutlined />Technicians</NavLink>
+          <NavLink to="/srs" replace={open} className={link}><TableOutlined />All SRs</NavLink>
           {(canSync || isAdmin) && <div className="nav-label">Manage</div>}
-          {canSync && <NavLink to="/sync" className={link}><CloudSyncOutlined />Data &amp; sync</NavLink>}
-          {isAdmin && <NavLink to="/admin" className={link}><SafetyCertificateOutlined />Admin</NavLink>}
+          {canSync && <NavLink to="/sync" replace={open} className={link}><CloudSyncOutlined />Data &amp; sync</NavLink>}
+          {isAdmin && <NavLink to="/admin" replace={open} className={link}><SafetyCertificateOutlined />Admin</NavLink>}
         </nav>
         {mobile && (
           <div className="sidebar-sync">
@@ -159,7 +162,7 @@ export default function AppShell() {
         <div className="sidebar-foot">
           <Dropdown placement="topLeft" trigger={['click']} menu={{
             items: [
-              { key: 'account', icon: <UserOutlined />, label: <NavLink to="/account">My account</NavLink> },
+              { key: 'account', icon: <UserOutlined />, label: <NavLink to="/account" replace={open}>My account</NavLink> },
               { key: 'out', icon: <LogoutOutlined />, label: 'Sign out', danger: true },
             ],
             onClick: ({ key }) => { if (key === 'out') signOut(); },

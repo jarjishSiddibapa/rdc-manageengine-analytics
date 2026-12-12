@@ -7,6 +7,7 @@ import { useIsMobile } from '../hooks/useMedia';
 import AggSwitch from './AggSwitch';
 import TechScopeSwitch from './TechScopeSwitch';
 import { technicianOptions } from '../utils/technicians';
+import useBackClose from '../hooks/useBackClose';
 
 const { RangePicker } = DatePicker;
 const HINT = 'Closed SRs are filtered by the day they were closed. SRs that are still open always show their current state.';
@@ -17,6 +18,8 @@ export default function FilterBar({ showTechnicians = true, aggregation = false,
   const { filters, setFilters, meta, metaError, reloadMeta, reset, basis, setBasis, settling } = useFilters();
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
+  // On a phone the sheet closes on the back gesture instead of leaving the page.
+  useBackClose(mobile && open, () => setOpen(false), 'filterSheet');
   const facets = meta?.facets;
   const set = (patch, immediate = false) => setFilters({ ...filters, ...patch }, immediate);
   const active = countActive(filters) - (showTechnicians || !filters.technicians.length ? 0 : 1);
@@ -76,7 +79,7 @@ export default function FilterBar({ showTechnicians = true, aggregation = false,
         <TechScopeSwitch block className="filter-basis" />
         <div className="filter-row">
           <Select
-            aria-label="Period" value={filters.preset} onChange={presetChange} options={PRESETS} style={{ flex: '1 1 120px', minWidth: 0 }}
+            aria-label="Period" value={filters.preset} onChange={presetChange} options={PRESETS} style={{ flex: '1 1 96px', minWidth: 0 }}
             popupMatchSelectWidth={false}
           />
           <Badge count={active} size="small" offset={[-4, 4]}>

@@ -70,7 +70,7 @@ function Timeline({ row }) {
   useEffect(() => {
     const list = box.current;
     const item = list?.querySelector('.tl-current');
-    if (item) list.scrollTo({ top: item.offsetTop - list.clientHeight / 3, behavior: 'smooth' });
+    if (item) list.scrollTo({ top: item.offsetTop - list.clientHeight / 3, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [current]);
   const replay = useCallback(next => { setFilter('all'); setPosition(next); }, []);
   const grouped = useMemo(() => {
@@ -149,7 +149,7 @@ const SRViewerModal = memo(function SRViewerModal({ state, onClose, onRetry }) {
   }
 
   const details = row && (
-    <Descriptions column={columns} size="small" bordered layout={mobile ? 'vertical' : 'horizontal'} styles={{ label: { width: 170 } }}>
+    <Descriptions column={columns} size="small" bordered layout="horizontal" styles={{ label: { width: mobile ? '42%' : 170 } }}>
       <Descriptions.Item label="Subject" span={columns}>{row.subject || '-'}</Descriptions.Item>
       <Descriptions.Item label="Status"><Tag color={ANT_STATUS_TAG[row.status]}>{row.status}</Tag></Descriptions.Item>
       <Descriptions.Item label="ManageEngine status">{row.status_name || '-'}</Descriptions.Item>
@@ -172,7 +172,7 @@ const SRViewerModal = memo(function SRViewerModal({ state, onClose, onRetry }) {
   );
 
   const handling = row && (ready ? (
-    <Descriptions column={columns} size="small" bordered layout={mobile ? 'vertical' : 'horizontal'} styles={{ label: { width: 190 } }}>
+    <Descriptions column={columns} size="small" bordered layout="horizontal" styles={{ label: { width: mobile ? '42%' : 190 } }}>
       <Descriptions.Item label="Reassignments">{h.reassignments ? <Tag color="orange">{h.reassignments}×</Tag> : '0'}</Descriptions.Item>
       <Descriptions.Item label="Technicians involved">{dash(h.technicians_involved)}</Descriptions.Item>
       <Descriptions.Item label="Handover path" span={columns}>{h.path ? h.path.join(' → ') : '-'}</Descriptions.Item>

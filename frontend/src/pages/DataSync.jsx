@@ -85,6 +85,22 @@ export default function DataSync() {
     )) },
   ];
 
+  // A phone has no room for the columns side by side: each run is one row with its details under the time, so nothing needs sideways scrolling.
+  const phone = screens.md === false;
+  const [, type, result] = columns;
+  const phoneColumns = [
+    { title: 'Run', key: 'run', render: (_, r) => (
+      <div>
+        <div>{at(r.started_at)}</div>
+        <div style={{ margin: '4px 0 2px' }}>{type.render(r.mode)}</div>
+        <Text type="secondary" style={{ fontSize: 12 }}>{r.status === 'running' ? 'In progress' : `Took ${lengthOf(r)} · ${r.inserted.toLocaleString()} new · ${r.updated.toLocaleString()} changed`}</Text>
+        {r.status === 'failed' && r.message && <div style={{ color: 'var(--bad)', fontSize: 12, marginTop: 3 }}>{friendlyError(r.message)}</div>}
+      </div>
+    ) },
+    { ...result, width: 92 },
+    { ...columns[columns.length - 1], fixed: undefined, width: 40 },
+  ];
+
   return (
     <>
       <PageIntro>
@@ -106,8 +122,8 @@ export default function DataSync() {
           sub={status?.lastSuccess ? `${dayjs(status.lastSuccess.finished_at).format('DD MMM YYYY')} · ${status.lastSuccess.mode === 'deep' ? 'deep sync' : 'sync'}` : undefined} />
         <Kpi label="Next automatic sync" value={!auto?.minutes ? 'Off' : running ? 'Running now' : auto.nextInMinutes === null ? 'Soon' : auto.nextInMinutes === 0 ? 'Due now' : `in ${auto.nextInMinutes} min`}
           sub={auto?.minutes ? `every ${auto.minutes} minutes` : undefined} />
-        <Kpi label="Next automatic deep sync" value={!deep?.enabled ? 'Off' : running?.mode === 'deep' ? 'Running now' : dayjs(deep.next_run).format('DD MMM, hh:mm A')}
-          sub={deep?.last_success ? `last: ${dayjs(deep.last_success.finished_at || deep.last_success.started_at).format('DD MMM, hh:mm A')}` : deep?.enabled ? 'none has run yet' : undefined} />
+        <Kpi label="Next automatic deep sync" value={!deep?.enabled ? 'Off' : running?.mode === 'deep' ? 'Running now' : dayjs(deep.next_run).format('hh:mm A')}
+          sub={[deep?.enabled && running?.mode !== 'deep' && dayjs(deep.next_run).format('DD MMM YYYY'), deep?.last_success ? `last: ${dayjs(deep.last_success.finished_at || deep.last_success.started_at).format('DD MMM, hh:mm A')}` : deep?.enabled && 'none has run yet'].filter(Boolean).join(' · ') || undefined} />
       </KpiGrid>
 
       <section className="card" style={{ marginBottom: 16 }} aria-labelledby="sync-now">
@@ -177,7 +193,7 @@ export default function DataSync() {
         </header>
         {error && !data ? <ErrorState compact title="Could not load the sync history" message={error} onRetry={reload} /> : (
           <Table
-            rowKey="id" size="small" columns={columns} dataSource={data?.runs || []} loading={loading && !!data} scroll={{ x: screens.md ? 1040 : 'max-content' }} pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
+            rowKey="id" size="small" columns={phone ? phoneColumns : columns} dataSource={data?.runs || []} loading={loading && !!data} scroll={phone ? undefined : { x: 960 }} pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
             locale={{ emptyText: loading && !data ? <Skeleton active title={false} paragraph={{ rows: 4 }} /> : <div className="empty-block"><HistoryOutlined /><b>No syncs yet</b><span>Press Sync SRs to fetch the SRs from ManageEngine.</span></div> }}
           />
         )}

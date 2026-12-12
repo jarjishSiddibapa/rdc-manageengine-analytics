@@ -151,7 +151,7 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
   }), [openSR]);
 
   // A new page of cards is read from its top, not from where the last one ended.
-  const cardPage = useCallback(next => { update({ page: next }); wrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [update]);
+  const cardPage = useCallback(next => { update({ page: next }); wrapRef.current?.scrollIntoView({ block: 'start' }); }, [update]);
 
   const total = data?.total || 0;
   const empty = (

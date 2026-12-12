@@ -9,6 +9,10 @@ Newest first. One line per change that matters to a person using or maintaining 
 - Time charts open where the data really begins, with "Show all".
 - Phones: SRs are listed as cards with a sort picker, page intros are two lines with "More", the report button stays on the filter row.
 - Fixed: heatmap month names overlapping, figure cards 5+3, doubled key on the status ring, wrapping marker and people count on Technicians, cut-off sync history table, "Completed -" on open SR tickets.
+- Back also closes the filter sheet, the phone menu and a full-screen chart, and keeps the filters chosen in the sheet.
+- Phones: sync history and the activity log are short lists, search boxes take the full width, the SR window is about a quarter shorter, and the technician comparison and heatmap fit the screen.
+- Technician page: "At a glance" no longer says the same thing twice about closing fewer or more lately.
+- Reduce motion now also removes animation delays and smooth scrolling. See [whats-new-polish.html](whats-new-polish.html).
 
 ## 2026-12-12
 - **Animations across the app**, built for it (ideas from dqnamo.com/lab, no code copied; see [whats-new-animations.html](whats-new-animations.html)): the SR window opens as a service ticket with a status stamp, turnaround stub and Code 39 barcode; **SR slip** and sync receipts that can be printed; a tape-style replay of an SR's timeline with a speed knob; a hand of the top five on Technicians; rank stamps; a technician picker with figures; self-drawing trend lines; buttons that show Preparing / Downloaded / Syncing; a "tap" for connection tests.

@@ -49,7 +49,7 @@ export default function Dashboard() {
       </PageIntro>
       <FilterBar aggregation extra={(
         <>
-          <Button icon={<ReloadOutlined />} onClick={reload} loading={loading} aria-label="Refresh" />
+          <Button className="an-refresh" icon={<ReloadOutlined />} onClick={reload} loading={loading} aria-label="Refresh" />
           <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label={<>Excel<span className="an-hide-sm"> report</span></>} busyLabel="Preparing…" doneLabel="Downloaded" />
         </>
       )} />
