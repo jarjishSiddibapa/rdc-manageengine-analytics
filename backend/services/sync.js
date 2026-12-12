@@ -250,6 +250,7 @@ async function begin({ mode = 'quick', trigger = 'manual', startedBy = null } = 
         [run.status, run.pages, run.scanned, run.fetched, run.inserted, run.updated, run.removed, run.message, runId]);
     } catch (error) { console.error('Could not record the sync result:', error.message); }
     try { analytics.invalidateCache(); } catch { /* cache only */ }
+    history.forgetPending();
     finished = { ...run };
     live = null;
     await release();

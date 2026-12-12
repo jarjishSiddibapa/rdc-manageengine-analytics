@@ -103,7 +103,7 @@ function ChartLegend({ legend }) {
   );
 }
 
-function CardView({ title, subtitle, legend = [], data, filename, children, extra, empty, loading, error, onRetry, hint, style, image = true, info, onExpand, skeleton = 220 }) {
+function CardView({ title, subtitle, legend = [], data, filename, children, extra, empty, loading, error, onRetry, hint, style, image = true, info, onExpand, skeleton = 220, screenLegend = true }) {
   const z = useZoom();
   const bodyRef = useRef(null);
   const { describe } = useFilters();
@@ -185,7 +185,7 @@ function CardView({ title, subtitle, legend = [], data, filename, children, extr
           </Dropdown>
         </div>
       </header>
-      {showChart && <ChartLegend legend={legend} />}
+      {showChart && screenLegend && <ChartLegend legend={legend} />}
       {ready && showChart && <ZoomBar />}
       <div ref={bodyRef} className="chart-body">
         {body || (showChart ? <ZoomSurface>{children}</ZoomSurface> : <DataTable data={data} />)}
@@ -199,7 +199,7 @@ function CardView({ title, subtitle, legend = [], data, filename, children, extr
   );
 }
 
-function ExpandedView({ title, subtitle, legend, children, initial, onClose, info, data }) {
+function ExpandedView({ title, subtitle, legend, screenLegend, children, initial, onClose, info, data }) {
   return (
     <Modal
       open onCancel={onClose} footer={null} width="min(1400px, 96vw)" centered destroyOnHidden
@@ -207,7 +207,7 @@ function ExpandedView({ title, subtitle, legend, children, initial, onClose, inf
       title={<div><Toolbar title={title} info={info} />{subtitle && <div className="card-sub" style={{ fontWeight: 400 }}>{subtitle}</div>}</div>}
     >
       <ZoomProvider initial={initial} expanded>
-        <ExpandedBody legend={legend} data={data}>{children}</ExpandedBody>
+        <ExpandedBody legend={screenLegend === false ? [] : legend} data={data}>{children}</ExpandedBody>
       </ZoomProvider>
     </Modal>
   );
@@ -237,7 +237,7 @@ export function ChartCard(props) {
     <ZoomProvider>
       <CardView {...props} onExpand={range => setExpandedFrom({ range })} />
       {expandedFrom && ready && (
-        <ExpandedView title={props.title} subtitle={props.subtitle} legend={props.legend || []} info={props.info} data={props.data} initial={expandedFrom.range} onClose={() => setExpandedFrom(null)}>
+        <ExpandedView title={props.title} subtitle={props.subtitle} legend={props.legend || []} screenLegend={props.screenLegend} info={props.info} data={props.data} initial={expandedFrom.range} onClose={() => setExpandedFrom(null)}>
           {props.children}
         </ExpandedView>
       )}
@@ -340,7 +340,7 @@ function withDragMark(handlers, mark) {
 export function ColumnChart({ rows, xKey, series, stacked = false, height = 260, xFormat, yFormat, yLabel, onSelect, labelFormat, maxBarSize = 44, timeAxis = false, valueLabels, tipNote }) {
   const h = useChartHeight(height);
   const fmtX = useCallback(v => (xFormat ? xFormat(v) : v), [xFormat]);
-  const zv = useZoomView(rows, { label: r => String(fmtX(r[xKey])) });
+  const zv = useZoomView(rows, { label: r => String(fmtX(r[xKey])), volume: timeAxis ? r => r.closed : undefined });
   const [mark, recent] = useDragGuard();
   const { view } = zv;
   const showLabels = valueLabels ?? (series.length === 1 && !stacked && view.length <= 8);
@@ -391,7 +391,7 @@ export function ColumnChart({ rows, xKey, series, stacked = false, height = 260,
 export function LineTrend({ rows, xKey, series, height = 260, xFormat, yFormat, yLabel, labelFormat, onSelect, tipNote, refs }) {
   const h = useChartHeight(height);
   const fmtX = useCallback(v => (xFormat ? xFormat(v) : v), [xFormat]);
-  const zv = useZoomView(rows, { label: r => String(fmtX(r[xKey])) });
+  const zv = useZoomView(rows, { label: r => String(fmtX(r[xKey])), volume: r => r.closed });
   const [mark, recent] = useDragGuard();
   const { view } = zv;
   const yFmt = yFormat || compact;
@@ -447,7 +447,7 @@ function weekTicks(keys, width) {
 
 export function FlowChart({ rows, height = 300, onSelect }) {
   const h = useChartHeight(height);
-  const zv = useZoomView(rows, { label: r => dayjs(r.key).format('D MMM YYYY') });
+  const zv = useZoomView(rows, { label: r => dayjs(r.key).format('D MMM YYYY'), volume: r => Math.max(r.assigned, r.closed) });
   const [mark, recent] = useDragGuard();
   const { view } = zv;
   const handlers = withDragMark(zv.handlers, mark);
@@ -594,10 +594,10 @@ const rampColor = (value, max) => {
 };
 
 // values[r][c] = number (or null). Zoom narrows the columns (months, hours); a number is printed inside a cell when it fits.
-export function Heatmap({ rowLabels, colLabels, values, labelWidth = 130, cellHeight = 26, format = v => v, showValues = true, onSelect, tip, legendLabel = 'Fewer' }) {
+export function Heatmap({ rowLabels, colLabels, values, labelWidth = 130, cellHeight = 26, format = v => v, showValues = true, onSelect, tip, legendLabel = 'Fewer', timeColumns = false }) {
   const z = useZoom();
   const columns = useMemo(() => colLabels.map((c, i) => ({ c, i })), [colLabels]);
-  const zv = useZoomView(columns, { label: r => String(r.c), drag: false });
+  const zv = useZoomView(columns, { label: r => String(r.c), drag: false, volume: timeColumns ? col => values.reduce((sum, row) => sum + (row[col.i] || 0), 0) : undefined });
   const [ref, measured] = useElementWidth();
   const [hover, setHover] = useState(null);
   const dragFrom = useRef(null);
@@ -607,10 +607,12 @@ export function Heatmap({ rowLabels, colLabels, values, labelWidth = 130, cellHe
   const width = Math.max(measured || 320, lw + view.length * 15);
   const cellW = (width - lw) / Math.max(view.length, 1);
   const headerH = 28;
+  // Column names are spaced by their own length, so "Nov 2024" never runs into "Dec 2024".
+  const colChars = Math.max(1, ...view.map(col => String(col.c).length));
   const bodyH = rowLabels.length * cellHeight;
   const height = headerH + bodyH + 30;
   const max = useMemo(() => Math.max(1, ...values.flat().map(v => v || 0)), [values]);
-  const labelEvery = cellW < 17 ? 3 : cellW < 30 ? 2 : 1;
+  const labelEvery = Math.max(1, Math.ceil((colChars * 6.2 + 6) / cellW));
   const textFits = showValues && cellW >= 28;
   const up = ci => {
     const from = dragFrom.current;
@@ -623,7 +625,9 @@ export function Heatmap({ rowLabels, colLabels, values, labelWidth = 130, cellHe
       <div style={{ position: 'relative', width }}>
         <svg width={width} height={height} role="img" aria-label="Heatmap. Use the table view for the numbers." style={{ display: 'block', fontFamily: FONT }} onMouseLeave={() => { setHover(null); dragFrom.current = null; }}>
           {view.map((col, ci) => ci % labelEvery === 0 && (
-            <text key={col.c} x={lw + ci * cellW + cellW / 2} y={18} textAnchor="middle" fontSize="11" fill={TEXT.secondary}>{col.c}</text>
+            lw + ci * cellW + cellW / 2 + colChars * 3.1 > width
+              ? <text key={col.c} x={width - 1} y={18} textAnchor="end" fontSize="11" fill={TEXT.secondary}>{col.c}</text>
+              : <text key={col.c} x={lw + ci * cellW + cellW / 2} y={18} textAnchor="middle" fontSize="11" fill={TEXT.secondary}>{col.c}</text>
           ))}
           {rowLabels.map((r, ri) => (
             <g key={r}>

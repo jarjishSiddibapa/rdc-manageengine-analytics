@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { Alert, App as AntApp, Button, Popconfirm, Progress, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Grid, Popconfirm, Progress, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, HistoryOutlined, PrinterOutlined, ReloadOutlined } from '@ant-design/icons';
 import { syncAPI } from '../services/api';
 import { useAuth } from '../context/Auth';
@@ -15,6 +15,7 @@ import SyncButtons from '../components/SyncButtons';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Kpi, KpiGrid } from '../components/Kpi';
 import { friendlyError } from '../utils/errors';
+import PageIntro from '../components/ui/PageIntro';
 
 const { Text } = Typography;
 const at = v => (v ? dayjs(v).format('DD-MMM-YYYY hh:mm A') : '-');
@@ -38,6 +39,7 @@ function timeLeft(minutes) {
 }
 
 export default function DataSync() {
+  const screens = Grid.useBreakpoint();
   const { message } = AntApp.useApp();
   const { status, refresh, historyEta, offline } = useSync();
   const { canSync } = useAuth();
@@ -65,15 +67,15 @@ export default function DataSync() {
   }
 
   const columns = [
-    { title: 'Started', dataIndex: 'started_at', width: 170, render: at },
-    { title: 'Type', dataIndex: 'mode', width: 110, render: v => MODE_TAG[v] || v },
+    { title: 'Started', dataIndex: 'started_at', width: 164, render: at },
+    { title: 'Type', dataIndex: 'mode', width: 92, render: v => MODE_TAG[v] || v },
     { title: 'Result', dataIndex: 'status', width: 100, render: v => <Tag color={STATUS_TAG[v]} icon={v === 'success' ? <CheckCircleFilled /> : v === 'failed' ? <CloseCircleFilled /> : <ClockCircleOutlined />}>{STATUS_WORD[v] || v}</Tag> },
-    { title: 'Took', width: 90, responsive: ['md'], render: (_, r) => lengthOf(r) },
-    { title: 'Started by', dataIndex: 'trigger_source', width: 190, responsive: ['lg'], render: (v, r) => (v === 'auto' ? <Text type="secondary">Automatic</Text> : r.started_by || '-') },
-    { title: <Tooltip title="SRs read from ManageEngine">SRs read</Tooltip>, dataIndex: 'fetched', width: 96, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
-    { title: <Tooltip title="SRs this app had not seen before">New</Tooltip>, dataIndex: 'inserted', width: 80, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
-    { title: <Tooltip title="SRs that were already stored and had changed">Changed</Tooltip>, dataIndex: 'updated', width: 90, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
-    { title: <Tooltip title="SRs ManageEngine no longer has">Gone</Tooltip>, dataIndex: 'removed', width: 80, align: 'right', responsive: ['lg'] },
+    { title: 'Took', width: 72, responsive: ['md'], render: (_, r) => lengthOf(r) },
+    { title: 'Started by', dataIndex: 'trigger_source', width: 130, ellipsis: true, responsive: ['xl'], render: (v, r) => (v === 'auto' ? <Text type="secondary">Automatic</Text> : r.started_by || '-') },
+    { title: <Tooltip title="SRs read from ManageEngine">SRs read</Tooltip>, dataIndex: 'fetched', width: 84, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
+    { title: <Tooltip title="SRs this app had not seen before">New</Tooltip>, dataIndex: 'inserted', width: 60, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
+    { title: <Tooltip title="SRs that were already stored and had changed">Changed</Tooltip>, dataIndex: 'updated', width: 80, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
+    { title: <Tooltip title="SRs ManageEngine no longer has">Gone</Tooltip>, dataIndex: 'removed', width: 60, align: 'right', responsive: ['lg'] },
     { title: 'Message', dataIndex: 'message', ellipsis: { showTitle: false }, render: v => <Tooltip title={friendlyError(v)} placement="topLeft">{friendlyError(v)}</Tooltip> },
     { title: <span className="sr-only">Receipt</span>, key: 'receipt', width: 52, fixed: 'right', render: (_, r) => (r.status === 'running' ? null : (
       <Tooltip title="Print a receipt of this run">
@@ -85,12 +87,12 @@ export default function DataSync() {
 
   return (
     <>
-      <p className="page-intro">
+      <PageIntro>
         This app keeps its own copy of ManageEngine's SRs so every screen is fast, and it only ever reads from ManageEngine. <b>Sync SRs</b> fetches just the SRs that changed since the last sync (seconds).
         <b> Deep Sync SRs</b> re-reads every SR, newest to oldest, and flags any that ManageEngine no longer has.
         {auto?.minutes ? ` A Sync also runs by itself every ${auto.minutes} minutes.` : ' Automatic sync is switched off (an administrator can turn it on in Admin, Settings).'}
         {deep?.enabled ? ` A Deep sync runs by itself every day at ${deep.time}${deep.catchup ? ' (and once more as soon as the app is back if it was off then)' : ''}.` : ''}
-      </p>
+      </PageIntro>
 
       {!status?.configured && status && <Alert type="warning" showIcon style={{ marginBottom: 16 }} title="ManageEngine is not configured" description="An administrator can enter the ManageEngine details under Admin, Connections (or in backend/.env). No restart is needed." />}
       {latest?.status === 'failed' && !running && (
@@ -175,7 +177,7 @@ export default function DataSync() {
         </header>
         {error && !data ? <ErrorState compact title="Could not load the sync history" message={error} onRetry={reload} /> : (
           <Table
-            rowKey="id" size="small" columns={columns} dataSource={data?.runs || []} loading={loading && !!data} scroll={{ x: 'max-content' }} pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
+            rowKey="id" size="small" columns={columns} dataSource={data?.runs || []} loading={loading && !!data} scroll={{ x: screens.md ? 1040 : 'max-content' }} pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
             locale={{ emptyText: loading && !data ? <Skeleton active title={false} paragraph={{ rows: 4 }} /> : <div className="empty-block"><HistoryOutlined /><b>No syncs yet</b><span>Press Sync SRs to fetch the SRs from ManageEngine.</span></div> }}
           />
         )}

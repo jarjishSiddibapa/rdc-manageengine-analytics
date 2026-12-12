@@ -20,6 +20,7 @@ import { passwordHint, passwordRules, useAppConfig } from '../context/AppConfig'
 import { copyText } from '../utils/clipboard';
 import HoldButton from '../components/motion/HoldButton';
 import useScramble from '../components/motion/useScramble';
+import PageIntro from '../components/ui/PageIntro';
 
 const { Text, Paragraph } = Typography;
 const at = v => (v ? dayjs(v).format('DD-MMM-YYYY hh:mm A') : 'Never');
@@ -421,7 +422,7 @@ export default function Admin() {
   };
   return (
     <>
-      <p className="page-intro">Administrators manage who can use {config.app_name}, review what has been done in it, connect it to ManageEngine and email, and set how it behaves.</p>
+      <PageIntro>Administrators manage who can use {config.app_name}, review what has been done in it, connect it to ManageEngine and email, and set how it behaves.</PageIntro>
       <Tabs
         activeKey={tab} destroyOnHidden onChange={go}
         items={[

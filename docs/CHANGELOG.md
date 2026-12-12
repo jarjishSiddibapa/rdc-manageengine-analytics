@@ -2,6 +2,14 @@
 
 Newest first. One line per change that matters to a person using or maintaining the app.
 
+## Polish and speed (December 2026)
+
+- Speed: the sync status call went from about 1 s to 75 ms (the history "still to collect" count is remembered and refreshed in the background); the running app reads the data and works out the dashboard at start-up and after each sync, so the first visit takes about 0.1 s instead of 1.4 s.
+- The SR window and the drill-down drawer close on Back and on moving to another page.
+- Time charts open where the data really begins, with "Show all".
+- Phones: SRs are listed as cards with a sort picker, page intros are two lines with "More", the report button stays on the filter row.
+- Fixed: heatmap month names overlapping, figure cards 5+3, doubled key on the status ring, wrapping marker and people count on Technicians, cut-off sync history table, "Completed -" on open SR tickets.
+
 ## 2026-12-12
 - **Animations across the app**, built for it (ideas from dqnamo.com/lab, no code copied; see [whats-new-animations.html](whats-new-animations.html)): the SR window opens as a service ticket with a status stamp, turnaround stub and Code 39 barcode; **SR slip** and sync receipts that can be printed; a tape-style replay of an SR's timeline with a speed knob; a hand of the top five on Technicians; rank stamps; a technician picker with figures; self-drawing trend lines; buttons that show Preparing / Downloaded / Syncing; a "tap" for connection tests.
 - **Hold to confirm** replaces the single click for deleting a user, deleting a backup file and rebuilding all SR history. With "reduce motion" switched on in the system it is an ordinary button, and the other effects are stilled.

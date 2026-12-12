@@ -6,6 +6,7 @@ import RecordsTable from '../components/RecordsTable';
 import { useUrlState } from '../components/analytics/hooks';
 import { useUi } from '../utils/ui';
 import '../styles/analytics.css';
+import PageIntro from '../components/ui/PageIntro';
 
 const handlingOptions = ui => [
   { value: 'any', label: 'Any handling' }, { value: 'reassigned', label: 'Reassigned' }, { value: 'multi', label: 'Worked on by 2+ technicians' },
@@ -32,7 +33,7 @@ export default function SRs() {
 
   return (
     <>
-      <p className="page-intro">Every SR with its raised, assigned and closed times and the turnaround for the chosen starting point. Click a row or an SR number for its full detail; use Excel to download exactly what is listed.</p>
+      <PageIntro>Every SR with its raised, assigned and closed times and the turnaround for the chosen starting point. Click a row or an SR number for its full detail; use Excel to download exactly what is listed.</PageIntro>
       <FilterBar />
       <section className="card">
         <RecordsTable

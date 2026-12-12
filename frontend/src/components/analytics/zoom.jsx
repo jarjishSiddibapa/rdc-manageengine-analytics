@@ -22,6 +22,16 @@ export function ZoomProvider({ initial, expanded = false, children }) {
   metaRef.current = meta;
   const rangeRef = useRef(range);
   rangeRef.current = range;
+  // A time chart may open past a long, nearly empty start (`settle`). That only happens until the person zooms or resets.
+  const touched = useRef(!!initial);
+  const [auto, setAuto] = useState(false);
+  const choose = useCallback(next => { touched.current = true; setAuto(false); setRange(next); }, []);
+  const settle = useCallback(from => {
+    if (touched.current) return;
+    setAuto(from > 0);
+    setRange(r => (r[0] === from && r[1] === 1 ? r : [from, 1]));
+  }, []);
+  const fresh = useCallback(() => { touched.current = false; setAuto(false); setRange([0, 1]); }, []);
 
   const minWidth = () => Math.min(1, MIN_VISIBLE / Math.max(metaRef.current.count, MIN_VISIBLE));
   const register = useCallback((count, label, lo, hi, drag) => {
@@ -33,26 +43,26 @@ export function ZoomProvider({ initial, expanded = false, children }) {
     const w = b - a;
     const nw = Math.max(minWidth(), Math.min(1, w * factor));
     const c = center ?? (a + b) / 2;
-    setRange(clampRange(c - ((c - a) / w) * nw, nw, minWidth()));
+    choose(clampRange(c - ((c - a) / w) * nw, nw, minWidth()));
   }, []);
   // Used by pinch: scale the range that was visible when the gesture began, keeping the pinch centre still.
   const zoomFrom = useCallback((start, scale, frac) => {
     const w0 = start[1] - start[0];
     const nw = Math.max(minWidth(), Math.min(1, w0 * scale));
     const c = start[0] + frac * w0;
-    setRange(clampRange(c - frac * nw, nw, minWidth()));
+    choose(clampRange(c - frac * nw, nw, minWidth()));
   }, []);
   const pan = useCallback(direction => {
     const [a, b] = rangeRef.current;
-    setRange(clampRange(a + (b - a) * 0.5 * direction, b - a, minWidth()));
+    choose(clampRange(a + (b - a) * 0.5 * direction, b - a, minWidth()));
   }, []);
-  const reset = useCallback(() => setRange([0, 1]), []);
-  const selectIndices = useCallback((i, j, n) => setRange(clampRange(i / n, (j - i + 1) / n, minWidth())), []);
+  const reset = useCallback(() => choose([0, 1]), [choose]);
+  const selectIndices = useCallback((i, j, n) => choose(clampRange(i / n, (j - i + 1) / n, minWidth())), [choose]);
 
   const value = useMemo(() => ({
     range, rangeRef, zoomed: range[0] > 0.0001 || range[1] < 0.9999, expanded, ...meta,
-    zoomable: meta.count > MIN_VISIBLE, register, zoomBy, zoomFrom, pan, reset, selectIndices, setRange,
-  }), [range, expanded, meta, register, zoomBy, zoomFrom, pan, reset, selectIndices]);
+    zoomable: meta.count > MIN_VISIBLE, register, zoomBy, zoomFrom, pan, reset, selectIndices, auto, settle, fresh,
+  }), [range, expanded, meta, register, zoomBy, zoomFrom, pan, reset, selectIndices, auto, settle, fresh]);
 
   return <ZoomCtx.Provider value={value}>{children}</ZoomCtx.Provider>;
 }
@@ -117,7 +127,7 @@ export function ZoomButtons({ labels = false }) {
     <>
       <Tooltip title="Zoom in"><Button size="small" type="text" icon={<ZoomInOutlined />} onClick={() => z.zoomBy(0.5)} disabled={z.count > 0 && (z.range[1] - z.range[0]) * z.count <= MIN_VISIBLE + 0.01} aria-label="Zoom in">{labels ? 'Zoom in' : null}</Button></Tooltip>
       <Tooltip title="Zoom out"><Button size="small" type="text" icon={<ZoomOutOutlined />} onClick={() => z.zoomBy(2)} disabled={!z.zoomed} aria-label="Zoom out">{labels ? 'Zoom out' : null}</Button></Tooltip>
-      {z.zoomed && <Button size="small" type="text" className="an-reset" icon={<UndoOutlined />} onClick={z.reset} aria-label="Reset zoom">Reset</Button>}
+      {z.zoomed && !z.auto && <Button size="small" type="text" className="an-reset" icon={<UndoOutlined />} onClick={z.reset} aria-label="Reset zoom">Reset</Button>}
     </>
   );
 }
@@ -127,18 +137,30 @@ export function ZoomBar() {
   if (!z?.zoomable || !z.zoomed) return null;
   return (
     <div className="an-zoombar" data-no-export role="status">
-      <span>Zoomed to <b>{z.label || 'part of the chart'}</b></span>
+      <span>{z.auto ? 'Showing' : 'Zoomed to'} <b>{z.label || 'part of the chart'}</b>{z.auto ? ' · very little before that' : ''}</span>
       <span className="grow" />
       <Button size="small" type="text" icon={<LeftOutlined />} onClick={() => z.pan(-1)} disabled={z.range[0] <= 0.0001} aria-label="Earlier" />
       <Button size="small" type="text" icon={<RightOutlined />} onClick={() => z.pan(1)} disabled={z.range[1] >= 0.9999} aria-label="Later" />
-      <Button size="small" type="primary" icon={<UndoOutlined />} onClick={z.reset}>Reset zoom</Button>
+      <Button size="small" type="primary" icon={<UndoOutlined />} onClick={z.reset}>{z.auto ? 'Show all' : 'Reset zoom'}</Button>
     </div>
   );
 }
 
+// How many periods at the start hold next to nothing (a few stray old SRs): the data begins at the first period that reaches a
+// twentieth of the busiest one and stays there (a lone early spike does not count). Zero unless that is a real stretch.
+function quietStart(rows, volume) {
+  const values = rows.map(r => Number(volume(r)) || 0);
+  const floor = Math.max(...values, 0) * 0.05;
+  const run = Math.max(3, Math.ceil(values.length * 0.04));
+  const lasting = i => values[i] >= floor && values.slice(i, i + run).filter(v => v >= floor).length > run / 2;
+  const first = floor > 0 ? values.findIndex((_, i) => lasting(i)) : 0;
+  return first >= 3 && first >= rows.length * 0.12 && rows.length - first > MIN_VISIBLE ? first : 0;
+}
+
 // What a chart calls to get the part of its rows that is visible, plus drag-to-select handlers for the chart element.
 // `label(row)` names a row for the "Zoomed to ..." strip. `drag: false` for charts that cannot map the mouse to a row.
-export function useZoomView(rows, { label, drag = true } = {}) {
+// `volume(row)` is for time charts: how much is in that period, so the chart can open where the data really begins.
+export function useZoomView(rows, { label, drag = true, volume } = {}) {
   const z = useZoom();
   const n = rows.length;
   const [from, to] = z ? z.range : [0, 1];
@@ -151,7 +173,10 @@ export function useZoomView(rows, { label, drag = true } = {}) {
   useEffect(() => { register?.(n, text, lo, hi, drag); }, [register, n, text, lo, hi, drag]);
   // New data with a different number of categories (filters changed): start from the full range again.
   const previousCount = useRef(n);
-  useEffect(() => { if (previousCount.current !== n) { previousCount.current = n; z?.reset(); } }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (previousCount.current !== n) { previousCount.current = n; z?.fresh(); } }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const start = volume ? quietStart(rows, volume) : 0;
+  const settle = z?.settle;
+  useEffect(() => { if (volume && n) settle?.(start / n); }, [settle, start, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [sel, setSel] = useState(null);
   const selRef = useRef(null);

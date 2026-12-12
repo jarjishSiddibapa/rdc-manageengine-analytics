@@ -355,8 +355,20 @@ let snapshot = null;
 let loading = null;
 let generation = 0;
 
+// Reading every SR and working out the dashboard takes a second or two, so the running app does it ahead of the first person
+// who needs it: at start-up and again after each sync. Only the server switches this on (scripts and tests load when they ask).
+let warming = false;
+let warmTimer = null;
+function warm() {
+  clearTimeout(warmTimer);
+  // The dashboard as it opens (no filters) is the first thing anyone sees.
+  warmTimer = setTimeout(() => { buildOverview(parseFilters()).catch(() => {}); }, 250);
+  warmTimer.unref();
+}
+function keepWarm() { warming = true; warm(); }
+
 // Called after every sync / history run in this process.
-function invalidateCache() { generation++; snapshot = null; }
+function invalidateCache() { generation++; snapshot = null; if (warming) warm(); }
 
 // The current wall-clock time of the ManageEngine portal, in the same "YYYY-MM-DD HH:MM:SS" form the stored times use. It does not
 // depend on the timezone of this PC or of the MySQL server.
@@ -1478,7 +1490,7 @@ module.exports = {
   get MIN_DUE_SAMPLE() { return cfg().minDue; }, get MIN_SAMPLE() { return cfg().minSample; },
   get TAT_BUCKETS() { return cfg().tat; }, get RESPONSE_BUCKETS() { return cfg().reply; }, get REASSIGN_BUCKETS() { return cfg().reassign; },
   aging, applyFilters, handlingSection, summarizeHandling, buildExplore, buildOverview, buildRecords, buildRequest, buildTechnician, distribution, explore, facets,
-  fmtDuration, invalidateCache, loadRecords, wallClockNow, minutesBetween, parseFilters, percentile, shapeRecord, summarize, weekStart,
+  fmtDuration, invalidateCache, keepWarm, loadRecords, wallClockNow, minutesBetween, parseFilters, percentile, shapeRecord, summarize, weekStart,
   refreshTechnicianStatus, technicianDirectory,
   // How many technicians are marked inactive, as of the figures last worked out.
   inactiveCount: () => snapshot?.inactive.size || 0,

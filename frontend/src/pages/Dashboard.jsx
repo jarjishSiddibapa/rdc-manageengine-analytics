@@ -22,6 +22,7 @@ import { SERIES, SERIES_ONE, STATUS_TEXT } from '../theme';
 import { dayWord, timeBasis, useUi } from '../utils/ui';
 import { useAgg } from '../utils/agg';
 import '../styles/analytics.css';
+import PageIntro from '../components/ui/PageIntro';
 
 const EMPTY = [];
 const NO_SLA = { met: 0, missed: 0, no_due_date: 0, met_pct: null };
@@ -42,14 +43,14 @@ export default function Dashboard() {
 
   return (
     <>
-      <p className="page-intro">
+      <PageIntro>
         How long it takes to close ManageEngine SRs, {basisText} until ManageEngine recorded it as completed. {ui.count_weekends ? 'Calendar time: weekends and time' : 'Weekends are not counted; time'}{' '}
         spent waiting on the requester {ui.count_weekends ? 'are' : 'is'} included. Switch the starting point at the top of the page ({BASES.map(b => b.label.toLowerCase()).join(' or ')}).
-      </p>
+      </PageIntro>
       <FilterBar aggregation extra={(
         <>
           <Button icon={<ReloadOutlined />} onClick={reload} loading={loading} aria-label="Refresh" />
-          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
+          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label={<>Excel<span className="an-hide-sm"> report</span></>} busyLabel="Preparing…" doneLabel="Downloaded" />
         </>
       )} />
       {error && data && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} action={<Button size="small" onClick={reload}>Retry</Button>} />}
@@ -157,7 +158,7 @@ const DashboardBody = memo(function DashboardBody({ data, pending, error, onRetr
           hint="Darker = more SRs closed. Click a cell to see them" empty="No closed SRs for these filters" data={matrixTable}
         >
           {matrix && (
-            <Heatmap rowLabels={matrixLabels} colLabels={matrixCols} values={matrixValues} labelWidth={170} cellHeight={26}
+            <Heatmap rowLabels={matrixLabels} colLabels={matrixCols} values={matrixValues} labelWidth={170} cellHeight={26} timeColumns
               tip={(v, r, c) => `${fmtInt(v)} closed · ${A.both(matrix.rows[r].months[matrix.months[c]], formatDuration)}`}
               onSelect={(r, c) => setDrill({ title: `${matrix.rows[r].technician} · closed in ${monthLabel(matrix.months[c])}`, params: { technician: matrix.rows[r].technician }, drill: { dim: 'month', key: matrix.months[c] } })} />
           )}

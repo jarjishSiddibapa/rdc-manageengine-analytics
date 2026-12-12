@@ -20,6 +20,7 @@ import ReceiptPrinter from '../components/motion/ReceiptPrinter';
 import SrTicket from '../components/motion/SrTicket';
 import TimelineReplay from '../components/motion/TimelineReplay';
 import useScrollFade from '../components/motion/useScrollFade';
+import useBackClose from '../hooks/useBackClose';
 import { srSlip } from '../components/motion/slips';
 
 const Context = createContext(() => {});
@@ -267,6 +268,7 @@ export function SRViewerProvider({ children }) {
   }, []);
   const close = useCallback(() => { controller.current?.abort(); setState(s => ({ ...s, open: false })); }, []);
   const retry = useCallback(() => { if (lastId.current) load(lastId.current); }, [load]);
+  useBackClose(state.open, close, 'srWindow');
   useEffect(() => () => controller.current?.abort(), []);
 
   return (

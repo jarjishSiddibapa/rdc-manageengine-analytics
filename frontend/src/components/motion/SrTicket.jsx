@@ -20,7 +20,11 @@ const flat = e => { e.currentTarget.style.removeProperty('--rx'); e.currentTarge
 export default function SrTicket({ row, basis }) {
   const calm = useCalm();
   const turnaround = basis === 'raised' ? row.turnaround_raised_minutes : row.turnaround_assigned_minutes;
-  const value = turnaround === null || turnaround === undefined ? (row.status === 'Closed' ? '-' : 'Still open') : formatDuration(turnaround);
+  // An SR that is not finished has no turnaround yet: the stub says how long it has been open instead.
+  const open = turnaround === null || turnaround === undefined;
+  const age = row.handling?.[basis]?.age_minutes;
+  const running = open && row.status !== 'Closed' && age !== null && age !== undefined;
+  const value = !open ? formatDuration(turnaround) : running ? formatDuration(age) : row.status === 'Closed' ? '-' : 'Still open';
   return (
     <div className="ticket" onPointerMove={calm ? undefined : tilt} onPointerLeave={flat}>
       <div className="ticket-main">
@@ -36,12 +40,12 @@ export default function SrTicket({ row, basis }) {
           <div><dt>Requester</dt><dd>{row.requester || '-'}</dd></div>
           <div><dt>Raised</dt><dd>{dateTime(row.created_at)}</dd></div>
           <div><dt>Assigned</dt><dd>{dateTime(row.assigned_at)}</dd></div>
-          <div><dt>Completed</dt><dd>{dateTime(row.completed_at)}</dd></div>
+          <div><dt>Completed</dt><dd>{row.completed_at || row.status === 'Closed' ? dateTime(row.completed_at) : 'Not yet'}</dd></div>
         </dl>
       </div>
       <div className="ticket-stub">
         <div>
-          <div className="ticket-kicker">Turnaround</div>
+          <div className="ticket-kicker">{running ? 'Open for' : 'Turnaround'}</div>
           <div className="ticket-value">{value}</div>
           <div className="ticket-basis">{basis === 'raised' ? 'since raised' : 'since assigned'}</div>
         </div>

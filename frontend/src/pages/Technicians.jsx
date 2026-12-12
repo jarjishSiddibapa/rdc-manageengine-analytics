@@ -22,6 +22,7 @@ import { SERIES, SERIES_ONE } from '../theme';
 import { dayWord, useUi } from '../utils/ui';
 import { useAgg } from '../utils/agg';
 import '../styles/analytics.css';
+import PageIntro from '../components/ui/PageIntro';
 
 const { Text } = Typography;
 const EMPTY = [];
@@ -45,6 +46,9 @@ function VsTeam({ value, team, what = 'median' }) {
     </Tooltip>
   );
 }
+
+// The "(Unassigned)" row is listed with them but is not a person.
+const people = list => list.filter(t => t.key !== '(Unassigned)').length;
 
 // Every technician side by side, plus a dropdown to open any one of them.
 export default function Technicians() {
@@ -101,7 +105,7 @@ export default function Technicians() {
         const first = prefix === (A.avg ? 'avg' : 'median');
         const label = prefix === 'avg' ? 'Average' : 'Median';
         return { key: `${prefix}_minutes`, label, group: 'Speed', on: true, col: num(`${prefix}_minutes`, label, first ? 150 : 110, {
-          render: v => (first ? (v === null || v === undefined ? dash : <><BarCell minutes={v} max={maxBar} /><VsTeam value={v} team={teamValue} what={A.word} /></>) : formatDuration(v)) }) };
+          render: v => (first ? (v === null || v === undefined ? dash : <div className="an-barrow"><BarCell minutes={v} max={maxBar} /><VsTeam value={v} team={teamValue} what={A.word} /></div>) : formatDuration(v)) }) };
       }),
       { key: 'p90_minutes', label: '90th percentile', group: 'Speed', on: true, col: num('p90_minutes', '90th pct', 96, { render: formatDuration }) },
       { key: 'min_minutes', label: 'Fastest', group: 'Speed', on: false, col: num('min_minutes', 'Fastest', 90, { render: formatDuration }) },
@@ -148,7 +152,7 @@ export default function Technicians() {
 
   return (
     <>
-      <p className="page-intro">Everyone who has been assigned SRs, side by side. Open any technician for their complete analysis: trends, workload, comparison with the team and every SR behind the numbers.</p>
+      <PageIntro>Everyone who has been assigned SRs, side by side. Open any technician for their complete analysis: trends, workload, comparison with the team and every SR behind the numbers.</PageIntro>
       <div className="filterbar tech-bar">
         <UserOutlined style={{ color: '#4f46e5' }} />
         <TechnicianPicker
@@ -157,7 +161,7 @@ export default function Technicians() {
         />
         <span className="grow" />
         {canManage && <Button icon={<TeamOutlined />} onClick={() => setManaging(true)}>Active / inactive{inactiveCount ? ` (${inactiveCount} inactive)` : ''}</Button>}
-        <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
+        <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label={<>Excel<span className="an-hide-sm"> report</span></>} busyLabel="Preparing…" doneLabel="Downloaded" />
       </div>
       <FilterBar showTechnicians={false} aggregation />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} action={<Button size="small" onClick={reload}>Retry</Button>} />}
@@ -197,7 +201,7 @@ export default function Technicians() {
           </section>
         </div>
 
-        <ChartCard title="All technicians" subtitle={`${fmtInt(rows.length)}${query ? ` of ${fmtInt(allRows.length)}` : ''} people with SRs for these filters${inactiveCount && techScope === 'active' ? ` · ${inactiveCount} inactive left out` : ''}`} image={false} loading={pending} error={!data ? error : null} onRetry={reload}
+        <ChartCard title="All technicians" subtitle={`${fmtInt(people(rows))}${query ? ` of ${fmtInt(people(allRows))}` : ''} people with SRs for these filters${people(rows) < rows.length ? ', plus unassigned SRs' : ''}${inactiveCount && techScope === 'active' ? ` · ${inactiveCount} inactive left out` : ''}`} image={false} loading={pending} error={!data ? error : null} onRetry={reload}
           filename="Technicians" data={tableData} hint="Click a column to sort. Click a row to open the technician. Use Columns to choose what is shown"
           extra={(
             <>

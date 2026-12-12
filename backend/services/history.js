@@ -422,6 +422,30 @@ async function pendingCount() {
   return row.n;
 }
 
+// Counting what is still to collect looks up every in-scope SR (about a second on a full register), and the status screen
+// asks every few seconds. So the screen gets the last count at once and a new one is made in the background when it is old;
+// a finished sync or collection drops it, so the next answer is exact.
+let pendingSeen = null; // { n, at }
+let pendingRun = null;
+let pendingGeneration = 0;
+function forgetPending() { pendingGeneration++; pendingSeen = null; pendingRun = null; }
+function recountPending() {
+  if (!pendingRun) {
+    const generation = pendingGeneration;
+    const run = pendingCount().then(n => {
+      if (generation === pendingGeneration) pendingSeen = { n, at: Date.now() };
+      return n;
+    }).finally(() => { if (pendingRun === run) pendingRun = null; });
+    pendingRun = run;
+  }
+  return pendingRun;
+}
+async function recentPending(maxAgeMs) {
+  if (!pendingSeen) return recountPending();
+  if (Date.now() - pendingSeen.at > maxAgeMs) recountPending().catch(() => {}); // the next call gets the new figure
+  return pendingSeen.n;
+}
+
 let starting = null;
 
 // trigger: 'manual' | 'auto'. rebuild: re-read every SR's history, not only the ones with none or changed.
@@ -449,7 +473,7 @@ async function beginHistory({ trigger = 'manual', startedBy = null, rebuild = fa
     // We hold the lock, so a "running" history row is one a crash left behind.
     await pool.query("UPDATE sync_runs SET status = 'failed', finished_at = NOW(), message = 'Interrupted (the app stopped while this was running)' WHERE status = 'running' AND mode = 'history'");
     // A rebuild marks every SR's history as out of date; the collector below then re-reads them all (newest changes first).
-    if (rebuild) await pool.query("UPDATE request_history SET source_updated_at = '1970-01-02 00:00:00'");
+    if (rebuild) { await pool.query("UPDATE request_history SET source_updated_at = '1970-01-02 00:00:00'"); forgetPending(); }
     queued = await pendingCount();
     if (!queued && !rebuild) { await release(); return null; }
     const [[clock]] = await pool.query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS now");
@@ -527,6 +551,7 @@ async function beginHistory({ trigger = 'manual', startedBy = null, rebuild = fa
     } catch (error) { console.error('Could not record the history result:', error.message); }
     // Lazy: analytics requires this module, so it cannot be required at the top.
     try { require('./analytics').invalidateCache(); } catch { /* cache only */ }
+    forgetPending();
     lastRun = { ...live, finishedMs: Date.now() };
     live = null;
     await release();
@@ -538,12 +563,15 @@ async function beginHistory({ trigger = 'manual', startedBy = null, rebuild = fa
 function stopHistorySync() { if (live) stopRequested = true; return !!live; }
 
 async function historyStatus() {
-  const [[stored]] = await pool.query('SELECT COUNT(*) AS n FROM request_history');
-  const [[total]] = await pool.query('SELECT COUNT(*) AS n FROM requests WHERE in_scope = 1');
-  const [[latest]] = await pool.query("SELECT * FROM sync_runs WHERE mode = 'history' ORDER BY id DESC LIMIT 1");
-  const pending = await pendingCount();
+  const running = live ? { ...live } : await externalRun('history');
+  const [[[stored]], [[total]], [[latest]], pending] = await Promise.all([
+    pool.query('SELECT COUNT(*) AS n FROM request_history'),
+    pool.query('SELECT COUNT(*) AS n FROM requests WHERE in_scope = 1'),
+    pool.query("SELECT * FROM sync_runs WHERE mode = 'history' ORDER BY id DESC LIMIT 1"),
+    recentPending(running ? 10000 : 60000),
+  ]);
   return {
-    running: live ? { ...live } : await externalRun('history'),
+    running,
     latest: latest || null,
     lastRun: !live ? lastRun : null,
     collected: stored.n,
@@ -563,4 +591,4 @@ async function tickHistory() {
   await startHistorySync({ trigger: 'auto' });
 }
 
-module.exports = { acquireRunLock, externalRun, parseHistory, ensure, startHistorySync, stopHistorySync, historyStatus, tickHistory, pendingCount, SUMMARY_COLUMNS };
+module.exports = { acquireRunLock, externalRun, parseHistory, ensure, startHistorySync, stopHistorySync, historyStatus, tickHistory, pendingCount, forgetPending, SUMMARY_COLUMNS };

@@ -105,7 +105,7 @@ export default function TechnicianProfile() {
             technicians={(meta?.facets?.technicians || []).filter(x => !x.unassigned)}
             load={async () => (await cancellable.overview(params)).data.technicians}
           />
-          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
+          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label={<>Excel<span className="an-hide-sm"> report</span></>} busyLabel="Preparing…" doneLabel="Downloaded" />
         </div>
       </section>
 

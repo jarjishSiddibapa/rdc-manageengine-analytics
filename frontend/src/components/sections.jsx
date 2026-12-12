@@ -115,7 +115,7 @@ export const StatusCard = memo(function StatusCard({ rows, loading, error, onRet
   const table = useMemo(() => ({ columns: ['Status', 'SRs'], rows: rows.map(r => [r.key, r.count]) }), [rows]);
   return (
     <ChartCard
-      title="Status mix" subtitle="Every SR by its current status" loading={loading} error={error} onRetry={onRetry} filename="Status_mix" legend={legend} data={table}
+      title="Status mix" subtitle="Every SR by its current status" loading={loading} error={error} onRetry={onRetry} filename="Status_mix" legend={legend} screenLegend={false} data={table}
       info="All SRs in scope by the status they have in ManageEngine right now. 'Pending with User' means the technician is waiting for the requester." hint="Click a slice or name to see those SRs"
     >
       <DonutChart rows={donut} colors={r => STATUS_COLORS[r.name] || '#8b90ad'} onSelect={r => onSelect?.({ title: `Status: ${r.name}`, drill: { dim: 'status', key: r.name } })} />
@@ -159,7 +159,7 @@ export const SlaCard = memo(function SlaCard({ sla, loading, error, onRetry, onS
   return (
     <ChartCard
       title="Due-time performance" subtitle={sla.met_pct === null ? 'Closed SRs against the ManageEngine due time' : `${sla.met_pct}% of closed SRs with a due time were closed by it`}
-      loading={loading} error={error} onRetry={onRetry} filename="Due_time_performance" legend={legend} data={table}
+      loading={loading} error={error} onRetry={onRetry} filename="Due_time_performance" legend={legend} screenLegend={false} data={table}
       info="Closed SRs compared with the due time ManageEngine set on each. SRs without a due time are shown separately and are not counted as met or missed." hint="Click a slice to see those SRs"
     >
       <DonutChart rows={rows} colors={r => r.color} onSelect={r => r.sla && onSelect?.({ title: r.name, drill: { sla: r.sla } })} />

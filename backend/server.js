@@ -20,6 +20,7 @@ const settings = require('./services/settings');
 const connections = require('./services/connections');
 const secrets = require('./services/secrets');
 const sync = require('./services/sync');
+const analytics = require('./services/analytics');
 const backup = require('./services/backup');
 const mailer = require('./services/mailer');
 const authRoutes = require('./routes/auth');
@@ -235,6 +236,7 @@ initDb({ recoverRuns: !NO_BACKGROUND })
     server.requestTimeout = 120000;
     server.headersTimeout = 30000;
     console.log(`RDC ManageEngine SR Analytics running on http://localhost:${PORT}${NO_BACKGROUND ? ' (background sync disabled)' : ''}`);
+    analytics.keepWarm();
     // The address to give other people, when the app is shared on the network.
     address.appUrl().then(url => { if (!address.onlyThisPc(url)) console.log(`Other computers open it on ${url}`); }).catch(() => {});
     if (!NO_BACKGROUND) {

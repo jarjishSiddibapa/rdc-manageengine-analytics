@@ -4,6 +4,13 @@ Keep this file current. It is the first thing a new session (or a person) reads 
 
 Last updated: 2026-12-12 (animations from dqnamo.com/lab adapted across the screens; before that, 2026-12-10: every date in the Excel reports is a real Excel date; before that: rename, active technicians, filters, new-PC setup, welcome email, network-address links, startup.bat library repair).
 
+## Polish pass: still to check
+
+- Phone width: only All SRs was checked after the changes. Not checked: dashboard, technicians, profile, sync, admin, account, login, forgot password.
+- Desktop: profile, technicians, sync history and admin not re-checked after the changes. Console not re-read.
+- Animations: not audited for polish or reduced motion.
+- Excel suite not re-run (report code unchanged). No HTML explainer yet for this pass.
+
 ## State: all requested work is built and tested
 
 | Area | State | Evidence |

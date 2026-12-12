@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Empty, Grid, Input, Table, Tag, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Empty, Grid, Input, Select, Table, Tag, Tooltip, Typography, message } from 'antd';
 import { CheckCircleFilled, CloseCircleFilled, DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { reportAPI } from '../services/api';
 import { useFilters } from '../context/Filters';
@@ -13,6 +13,7 @@ import { ColumnsMenu, DensityToggle, usePersistedState } from './analytics/Table
 import { dateTime, fmtInt } from './analytics/fmt';
 import '../styles/analytics.css';
 import ActionButton from './motion/ActionButton';
+import RecordCards, { CARD_SORTS } from './RecordCards';
 
 const { Text } = Typography;
 const dash = <Text type="secondary">-</Text>;
@@ -34,6 +35,7 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
   const openSR = useSRViewer();
   const screens = Grid.useBreakpoint();
   const compactScreen = !screens.md;
+  const phone = screens.md === false;
   const [sp, patch] = useUrlState();
   const [local, setLocal] = useState({ page: 1, size: pageSize, sort: DEFAULT_SORT.field, order: DEFAULT_SORT.order, q: '' });
 
@@ -148,6 +150,9 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
     onKeyDown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); openSR(row.id); } },
   }), [openSR]);
 
+  // A new page of cards is read from its top, not from where the last one ended.
+  const cardPage = useCallback(next => { update({ page: next }); wrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [update]);
+
   const total = data?.total || 0;
   const empty = (
     <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={q ? `No SRs match "${q}"` : 'No SRs match these filters'}>
@@ -156,7 +161,7 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
   );
 
   return (
-    <div ref={wrapRef}>
+    <div ref={wrapRef} className="an-records">
       <div className="an-records-bar">
         {searchable && (
           <Input allowClear prefix={<SearchOutlined style={{ color: 'var(--text-3)' }} />} placeholder="Search SR no, subject, requester..." value={typed} aria-label="Search SRs"
@@ -164,8 +169,15 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
         )}
         {header}
         <span className="grow" />
-        <ColumnsMenu columns={defs.map(d => ({ key: d.key, label: d.label, group: d.group, locked: d.locked }))} visible={visible} defaults={defaults} onChange={setChosen} />
-        <span className="an-hide-sm"><DensityToggle value={density} onChange={setDensity} /></span>
+        {phone ? (
+          <Select aria-label="Sort by" value={CARD_SORTS.some(o => o.value === `${sort}:${order}`) ? `${sort}:${order}` : undefined} placeholder="Sort by" options={CARD_SORTS} popupMatchSelectWidth={false}
+            onChange={value => { const [field, direction] = value.split(':'); update({ sort: field, order: direction, page: 1 }); }} />
+        ) : (
+          <>
+            <ColumnsMenu columns={defs.map(d => ({ key: d.key, label: d.label, group: d.group, locked: d.locked }))} visible={visible} defaults={defaults} onChange={setChosen} />
+            <span className="an-hide-sm"><DensityToggle value={density} onChange={setDensity} /></span>
+          </>
+        )}
         <ActionButton icon={<DownloadOutlined />} disabled={!total} run={exportExcel} label="Excel" busyLabel="Preparing…" doneLabel="Downloaded" aria-label="Download as Excel" />
       </div>
       {data && (
@@ -179,7 +191,9 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
         <Alert type="error" showIcon style={{ marginBottom: 10 }} title={error}
           action={<Button size="small" icon={<ReloadOutlined />} onClick={() => setRetry(n => n + 1)}>Retry</Button>} />
       )}
-      <Table
+      {phone ? (
+        <RecordCards rows={data?.records || []} loading={loading} showTechnician={showTechnician} page={page} size={size} total={total} onPage={cardPage} onOpen={openSR} empty={empty} />
+      ) : <Table
         className="an-table" rowKey="id" size={density} bordered columns={columns} dataSource={data?.records || []} loading={loading}
         scroll={{ x: 'max-content' }} sticky={sticky} onRow={onRow}
         onChange={(pagination, _f, sorter, extra) => {
@@ -194,7 +208,7 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
           showTotal: compactScreen ? undefined : (t, range) => `${range[0]}-${range[1]} of ${fmtInt(t)} SRs`,
         }}
         locale={{ emptyText: loading ? ' ' : empty }}
-      />
+      />}
     </div>
   );
 }
