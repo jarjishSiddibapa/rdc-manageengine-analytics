@@ -1,6 +1,7 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Button, message } from 'antd';
+import ActionButton from '../components/motion/ActionButton';
 import { FileExcelOutlined, ReloadOutlined } from '@ant-design/icons';
 import { reportAPI } from '../services/api';
 import { BASES, useFilters } from '../context/Filters';
@@ -28,8 +29,7 @@ const NO_HEATMAP = { days: [], grid: [], total: 0 };
 
 export default function Dashboard() {
   const { buildParams, basis, dataVersion, meta } = useFilters();
-  const [exporting, setExporting] = useState(false);
-  const params = buildParams();
+    const params = buildParams();
   const paramsKey = JSON.stringify(params);
   const { data, loading, error, reload } = useAbortableLoad(signal => cancellable.overview(params, signal), [paramsKey, dataVersion]);
   const hasDue = !!meta?.facets?.has_due_times;
@@ -37,8 +37,7 @@ export default function Dashboard() {
   const basisText = basis === 'raised' ? 'since the SR was raised' : 'since it was assigned to the technician';
 
   async function exportReport() {
-    setExporting(true);
-    try { await reportAPI.dashboard(params); } catch (e) { message.error(e.message || 'The report could not be created'); } finally { setExporting(false); }
+    try { await reportAPI.dashboard(params); return true; } catch (e) { message.error(e.message || 'The report could not be created'); return false; }
   }
 
   return (
@@ -50,7 +49,7 @@ export default function Dashboard() {
       <FilterBar aggregation extra={(
         <>
           <Button icon={<ReloadOutlined />} onClick={reload} loading={loading} aria-label="Refresh" />
-          <Button type="primary" icon={<FileExcelOutlined />} loading={exporting} disabled={!data} onClick={exportReport}>Excel report</Button>
+          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
         </>
       )} />
       {error && data && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} action={<Button size="small" onClick={reload}>Retry</Button>} />}

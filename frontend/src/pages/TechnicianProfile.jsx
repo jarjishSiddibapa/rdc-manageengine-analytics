@@ -1,12 +1,14 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { Alert, Button, Select, Switch, Tag, message } from 'antd';
+import { Alert, Button, Switch, Tag, message } from 'antd';
 import { ArrowLeftOutlined, FileExcelOutlined } from '@ant-design/icons';
 import { reportAPI, technicianAPI } from '../services/api';
 import { useFilters } from '../context/Filters';
 import { useAuth } from '../context/Auth';
-import { technicianOptions } from '../utils/technicians';
+import ActionButton from '../components/motion/ActionButton';
+import Stamp from '../components/motion/Stamp';
+import TechnicianPicker from '../components/motion/TechnicianPicker';
 import FilterBar from '../components/FilterBar';
 import { DrillHost, useDrill } from '../components/DrillDrawer';
 import RecordsTable from '../components/RecordsTable';
@@ -37,12 +39,13 @@ const points = (mine, team, { lowerIsBetter = false } = {}) => {
   return { text: `${diff > 0 ? '+' : ''}${diff} pts vs team`, tone: (lowerIsBetter ? diff < 0 : diff > 0) ? 'good' : 'bad' };
 };
 
+// Ranks as postage stamps; first place gets the foil.
 function RankBadge({ label, rank }) {
   return (
-    <div className="rank-badge" title={rank ? `Ranked ${rank.rank} of ${rank.of}` : 'Not enough measured closures to rank'}>
-      <b>{rank ? `#${rank.rank}` : '-'}</b>
-      <span>{label}{rank ? ` of ${rank.of}` : ''}</span>
-    </div>
+    <Stamp
+      value={rank ? `#${rank.rank}` : '-'} label={`${label}${rank ? ` of ${rank.of}` : ''}`} foil={rank?.rank === 1} tone={rank ? 'brand' : 'muted'}
+      title={rank ? `Ranked ${rank.rank} of ${rank.of}` : 'Not enough measured closures to rank'}
+    />
   );
 }
 
@@ -52,7 +55,6 @@ export default function TechnicianProfile() {
   const navigate = useNavigate();
   const { buildParams, basis, meta, dataVersion, bumpData } = useFilters();
   const { canSync: canManage } = useAuth();
-  const [exporting, setExporting] = useState(false);
   const [marking, setMarking] = useState(false);
   // From the shared list, which is reloaded as soon as the mark changes.
   const person = meta?.facets?.technicians?.find(t => t.name === name && !t.unassigned);
@@ -75,8 +77,7 @@ export default function TechnicianProfile() {
   const goTo = useCallback(n => navigate(`/technicians/${encodeURIComponent(n)}`), [navigate]);
 
   async function exportReport() {
-    setExporting(true);
-    try { await reportAPI.technician(name, params); } catch (e) { message.error(e.message || 'The report could not be created'); } finally { setExporting(false); }
+    try { await reportAPI.technician(name, params); return true; } catch (e) { message.error(e.message || 'The report could not be created'); return false; }
   }
 
   return (
@@ -99,12 +100,12 @@ export default function TechnicianProfile() {
               Active
             </label>
           )}
-          <Select
-            showSearch style={{ width: 280, maxWidth: '100%' }} value={name} optionFilterProp="label" aria-label="Switch technician"
-            options={technicianOptions((meta?.facets?.technicians || []).filter(x => !x.unassigned))}
-            onChange={goTo}
+          <TechnicianPicker
+            style={{ width: 280, maxWidth: '100%' }} value={name} label="Switch technician" onChange={goTo}
+            technicians={(meta?.facets?.technicians || []).filter(x => !x.unassigned)}
+            load={async () => (await cancellable.overview(params)).data.technicians}
           />
-          <Button type="primary" icon={<FileExcelOutlined />} loading={exporting} disabled={!data} onClick={exportReport}>Excel report</Button>
+          <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
         </div>
       </section>
 

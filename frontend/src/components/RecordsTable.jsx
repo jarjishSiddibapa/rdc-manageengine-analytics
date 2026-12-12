@@ -12,6 +12,7 @@ import { useDebounced, useUrlState } from './analytics/hooks';
 import { ColumnsMenu, DensityToggle, usePersistedState } from './analytics/TableTools';
 import { dateTime, fmtInt } from './analytics/fmt';
 import '../styles/analytics.css';
+import ActionButton from './motion/ActionButton';
 
 const { Text } = Typography;
 const dash = <Text type="secondary">-</Text>;
@@ -81,10 +82,8 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
   }, [paramsKey, q, page, size, sort, order, dataVersion, retry]);
   const { data, loading, error } = result;
 
-  const [exporting, setExporting] = useState(false);
   async function exportExcel() {
-    setExporting(true);
-    try { await reportAPI.records({ ...JSON.parse(paramsKey), search: q || undefined }, title); } catch (e) { message.error(e.message || 'The download failed'); } finally { setExporting(false); }
+    try { await reportAPI.records({ ...JSON.parse(paramsKey), search: q || undefined }, title); return true; } catch (e) { message.error(e.message || 'The download failed'); return false; }
   }
 
   const startLabel = basis === 'raised' ? 'Raised' : 'Assigned';
@@ -167,7 +166,7 @@ function RecordsTable({ params, title = 'SR list', showTechnician = true, pageSi
         <span className="grow" />
         <ColumnsMenu columns={defs.map(d => ({ key: d.key, label: d.label, group: d.group, locked: d.locked }))} visible={visible} defaults={defaults} onChange={setChosen} />
         <span className="an-hide-sm"><DensityToggle value={density} onChange={setDensity} /></span>
-        <Button icon={<DownloadOutlined />} loading={exporting} disabled={!total} onClick={exportExcel} aria-label="Download as Excel">Excel</Button>
+        <ActionButton icon={<DownloadOutlined />} disabled={!total} run={exportExcel} label="Excel" busyLabel="Preparing…" doneLabel="Downloaded" aria-label="Download as Excel" />
       </div>
       {data && (
         <div className="an-records-summary" style={{ marginBottom: 8 }} aria-live="polite">

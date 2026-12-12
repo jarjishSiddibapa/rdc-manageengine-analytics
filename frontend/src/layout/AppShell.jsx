@@ -10,6 +10,7 @@ import { useAppConfig } from '../context/AppConfig';
 import { BASES, useFilters } from '../context/Filters';
 import { useSync } from '../context/Sync';
 import { useIsMobile } from '../hooks/useMedia';
+import Scramble from '../components/motion/Scramble';
 import SyncButtons from '../components/SyncButtons';
 import AggSwitch from '../components/AggSwitch';
 import BrandMark from '../components/ui/BrandMark';
@@ -47,7 +48,7 @@ function SyncStatus({ compact = false }) {
       <Tooltip title={running.message}>
         <span className="sync-status running" role="status">
           <i className="sync-spin" aria-hidden="true" />
-          {running.mode === 'deep' ? 'Deep sync' : 'Sync'}: {running.fetched.toLocaleString()} SRs
+          {running.mode === 'deep' ? 'Deep sync' : 'Sync'}: <Scramble text={running.fetched.toLocaleString()} ms={400} /> SRs
         </span>
       </Tooltip>
     );

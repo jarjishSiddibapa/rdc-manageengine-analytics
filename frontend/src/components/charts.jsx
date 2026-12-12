@@ -17,6 +17,7 @@ import { useElementWidth } from './analytics/hooks';
 import { compact, fmtInt, niceTicks, rangeTicks, truncate, wrapText } from './analytics/fmt';
 import { MIN_VISIBLE, ZoomBar, ZoomButtons, ZoomProvider, ZoomSurface, useChartHeight, useZoom, useZoomView } from './analytics/zoom';
 import '../styles/analytics.css';
+import useScrollFade from './motion/useScrollFade';
 
 // ── The card every chart sits in ───────────────────────────────────────────────────────────────────────────────────────────────
 // Title, definition tooltip, zoom + expand + download toolbar, loading skeleton, error with retry, empty state and a "view as table" switch.
@@ -35,10 +36,11 @@ function Skeleton({ height = 220 }) {
 
 function DataTable({ data }) {
   const rows = data.rows.slice(0, 300);
+  const fade = useScrollFade();
   const show = v => (v === null || v === undefined ? '-' : typeof v === 'number' ? v.toLocaleString() : String(v));
   return (
     <>
-      <div className="an-datatable" tabIndex={0} role="region" aria-label="Chart data">
+      <div ref={fade} className="an-datatable scroll-fade bottom-only" tabIndex={0} role="region" aria-label="Chart data">
         <table>
           <thead><tr>{data.columns.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{show(v)}</td>)}</tr>)}</tbody>

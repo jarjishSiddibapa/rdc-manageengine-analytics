@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, App as AntApp, Button, Input, Select, Skeleton, Tag } from 'antd';
-import { ApiOutlined, CheckCircleFilled, CloseCircleFilled, LockOutlined, MailOutlined } from '@ant-design/icons';
+import { ApiOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { adminAPI } from '../services/api';
 import { useAuth } from '../context/Auth';
 import { useAppConfig } from '../context/AppConfig';
 import useLoad from '../hooks/useLoad';
 import useUnsavedGuard from '../hooks/useUnsavedGuard';
 import { ErrorState } from '../components/ui/ErrorState';
+import SignalCheck from '../components/motion/SignalCheck';
 import '../styles/settings.css';
 
 // Admin > Connections: the ManageEngine connection and the outgoing-email (SMTP) account.
@@ -86,16 +87,6 @@ function Card({ kind, title, icon, intro, fields, drafts, setDrafts, secrets, se
         {dirtyKeys.length > 0 && <span style={{ color: '#7a4b00' }}>{dirtyKeys.length} unsaved change{dirtyKeys.length === 1 ? '' : 's'}</span>}
       </div>
     </section>
-  );
-}
-
-function Result({ result }) {
-  if (!result) return null;
-  return (
-    <Alert
-      className="conn-result" role="status" showIcon type={result.ok ? 'success' : 'error'}
-      icon={result.ok ? <CheckCircleFilled /> : <CloseCircleFilled />} title={result.ok ? 'It works' : 'It did not work'} description={result.message}
-    />
   );
 }
 
@@ -190,7 +181,7 @@ export default function AdminConnections({ onDirty }) {
       >
         <Button onClick={() => test('manageengine')} loading={testing === 'manageengine'}>Test connection</Button>
         <Tag color={data.manageengine_ready ? 'green' : 'orange'}>{data.manageengine_ready ? 'Configured' : `Missing: ${data.manageengine_missing.join(', ')}`}</Tag>
-        <div style={{ flexBasis: '100%' }}><Result result={results.manageengine} /></div>
+        <div style={{ flexBasis: '100%' }}><SignalCheck kind="manageengine" testing={testing === 'manageengine'} result={results.manageengine} /></div>
       </Card>
 
       <Card
@@ -201,7 +192,7 @@ export default function AdminConnections({ onDirty }) {
         <Input value={mailTo} onChange={e => setMailTo(e.target.value)} placeholder="send the test to..." aria-label="Send a test email to" style={{ width: 240, maxWidth: '100%' }} inputMode="email" />
         <Button onClick={() => test('smtp', true)} loading={testing === 'smtp:send'}>Send a test email</Button>
         <Tag color={data.mail_ready ? 'green' : 'default'}>{data.mail_ready ? 'Configured' : 'Not set up'}</Tag>
-        <div style={{ flexBasis: '100%' }}><Result result={results.smtp} /></div>
+        <div style={{ flexBasis: '100%' }}><SignalCheck kind="smtp" testing={testing.startsWith('smtp')} result={results.smtp} /></div>
       </Card>
     </div>
   );

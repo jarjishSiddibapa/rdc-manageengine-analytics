@@ -1,11 +1,16 @@
+import { useState } from 'react';
 import dayjs from 'dayjs';
 import { Alert, App as AntApp, Button, Popconfirm, Progress, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd';
-import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, HistoryOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, HistoryOutlined, PrinterOutlined, ReloadOutlined } from '@ant-design/icons';
 import { syncAPI } from '../services/api';
 import { useAuth } from '../context/Auth';
 import { useSync } from '../context/Sync';
 import { useFilters } from '../context/Filters';
 import useLoad from '../hooks/useLoad';
+import { useAppConfig } from '../context/AppConfig';
+import { HoldConfirm } from '../components/motion/HoldButton';
+import ReceiptPrinter from '../components/motion/ReceiptPrinter';
+import { syncSlip } from '../components/motion/slips';
 import SyncButtons from '../components/SyncButtons';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Kpi, KpiGrid } from '../components/Kpi';
@@ -39,6 +44,8 @@ export default function DataSync() {
   const { dataVersion } = useFilters();
   const { data, loading, error, reload } = useLoad(() => syncAPI.history(), [dataVersion, status?.latest?.id, !!status?.running]);
   const running = status?.running;
+  const { config } = useAppConfig();
+  const [receipt, setReceipt] = useState(null);
   const auto = status?.auto;
   const deep = status?.deep;
   const hist = status?.history;
@@ -68,6 +75,12 @@ export default function DataSync() {
     { title: <Tooltip title="SRs that were already stored and had changed">Changed</Tooltip>, dataIndex: 'updated', width: 90, align: 'right', responsive: ['md'], render: v => v.toLocaleString() },
     { title: <Tooltip title="SRs ManageEngine no longer has">Gone</Tooltip>, dataIndex: 'removed', width: 80, align: 'right', responsive: ['lg'] },
     { title: 'Message', dataIndex: 'message', ellipsis: { showTitle: false }, render: v => <Tooltip title={friendlyError(v)} placement="topLeft">{friendlyError(v)}</Tooltip> },
+    { title: <span className="sr-only">Receipt</span>, key: 'receipt', width: 52, fixed: 'right', render: (_, r) => (r.status === 'running' ? null : (
+      <Tooltip title="Print a receipt of this run">
+        <Button type="text" size="small" icon={<PrinterOutlined />} aria-label={`Receipt of the run started ${at(r.started_at)}`}
+          onClick={() => setReceipt(syncSlip(r, lengthOf(r), r.trigger_source === 'auto' ? 'Automatic' : r.started_by || '-', friendlyError(r.message), config))} />
+      </Tooltip>
+    )) },
   ];
 
   return (
@@ -147,9 +160,9 @@ export default function DataSync() {
                   </Popconfirm>
                 )
                 : <Button type="primary" disabled={!status?.configured || !hist?.pending} onClick={() => collect(false)}>Collect SR history</Button>}
-              <Popconfirm title="Rebuild all SR history?" description="Re-reads the change log of every SR. Takes a couple of hours; the existing figures stay visible meanwhile." okText="Rebuild" onConfirm={() => collect(true)} disabled={!!histRun || !status?.configured}>
+              <HoldConfirm title="Rebuild all SR history?" description="Re-reads the change log of every SR. Takes a couple of hours; the existing figures stay visible meanwhile." holdText="Hold to rebuild" onConfirm={() => collect(true)} disabled={!!histRun || !status?.configured}>
                 <Button disabled={!!histRun || !status?.configured}>Rebuild all</Button>
-              </Popconfirm>
+              </HoldConfirm>
             </Space>
           )}
         </div>
@@ -167,6 +180,7 @@ export default function DataSync() {
           />
         )}
       </section>
+      <ReceiptPrinter slip={receipt} onClose={() => setReceipt(null)} />
     </>
   );
 }

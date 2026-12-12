@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import {
-  Alert, App as AntApp, Button, Collapse, Form, Input, InputNumber, Popconfirm, Space, Switch, Table, TimePicker, Tooltip, Tag, Typography,
+  Alert, App as AntApp, Button, Collapse, Form, Input, InputNumber, Space, Switch, Table, TimePicker, Tooltip, Tag, Typography,
 } from 'antd';
 import {
   CheckCircleFilled, CloseCircleFilled, DeleteOutlined, DownloadOutlined, MailOutlined, PlayCircleOutlined, SendOutlined, SyncOutlined,
 } from '@ant-design/icons';
 import { adminAPI } from '../services/api';
+import { HoldConfirm } from '../components/motion/HoldButton';
 import useLoad from '../hooks/useLoad';
 import { ErrorState } from '../components/ui/ErrorState';
 
@@ -147,9 +148,9 @@ export default function AdminBackups() {
             </Tooltip>
           )}
           {row.status !== 'running' && row.file_exists && (
-            <Popconfirm title="Delete this backup file?" description="It cannot be brought back." okText="Delete" okButtonProps={{ danger: true }} onConfirm={() => remove(row.filename)}>
+            <HoldConfirm title="Delete this backup file?" description="It cannot be brought back." holdText="Hold to delete" onConfirm={() => remove(row.filename)}>
               <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Delete ${row.filename}`} />
-            </Popconfirm>
+            </HoldConfirm>
           )}
         </Space>
       ),

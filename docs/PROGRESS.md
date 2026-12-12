@@ -2,7 +2,7 @@
 
 Keep this file current. It is the first thing a new session (or a person) reads to continue exactly where the last one stopped, without re-deriving anything. Update it at the end of every piece of work, before starting the next one.
 
-Last updated: 2026-12-10 (every date in the Excel reports is a real Excel date; before that: rename, active technicians, filters, new-PC setup, welcome email, network-address links, startup.bat library repair).
+Last updated: 2026-12-12 (animations from dqnamo.com/lab adapted across the screens; before that, 2026-12-10: every date in the Excel reports is a real Excel date; before that: rename, active technicians, filters, new-PC setup, welcome email, network-address links, startup.bat library repair).
 
 ## State: all requested work is built and tested
 
@@ -26,8 +26,10 @@ Last updated: 2026-12-10 (every date in the Excel reports is a real Excel date; 
 | Every date in the Excel reports is a real Excel date (months, weeks, single-SR dates, filter dates, chart downloads) | done | 42/42 read-back checks of every report type against the live data (read-only); the running app needs a restart to use it |
 | startup.bat repairs damaged or half-installed libraries | done; the user confirmed the app started on the second PC | reproduced "not a valid Win32 application" in a test copy; damaged build file, interrupted install, damaged server library, offline fallback and a healthy second run all behaved |
 | Browser check (desktop and 375 px): Backups, Settings, Connections, dashboard | done | no horizontal overflow, console clean apart from the expected pre-sign-in 401 |
+| Animations across the app (16 of the 17 lab items; the drop zone does not fit, there is no upload), own code, no new libraries | done | build; browser check at 1366 and 375 px on a throwaway copy of the database; about 11 kB more compressed download; docs/whats-new-animations.html |
 
 ## Needs the user (cannot be done by the assistant)
+0. To get the animations: `git pull` on the app PC, restart it with startup.bat, then press Ctrl+F5.
 1. The app was restarted on 2026-11-26 (new code is live). Press Ctrl+F5, then mark inactive technicians under Technicians > Active / inactive. The app now also runs on a second PC: make sure only one PC syncs (docs/SETUP_NEW_PC.md, step 6).
 2. Change the default administrator password after the first sign-in.
 3. Email is set up on this PC (2026-11-26): "Forgot your password?" and welcome emails are on, and the mail server accepted a sample welcome mail. Check that it reached the inbox. HOST=0.0.0.0 is set on this PC, so links use its network address. If the App password was ever shared in a chat or message, replace it under Admin > Connections. The assistant does not type passwords.
@@ -36,6 +38,7 @@ Last updated: 2026-12-10 (every date in the Excel reports is a real Excel date; 
 6. The old database deloitte_sr_analytics can be dropped.
 
 ## Known gaps (honest list)
+- Animations: not tried on a real phone or a real printer, and the SR barcode was not read with a scanner. The successful "tap" (ManageEngine or email answering) and the backup Hold to delete were not exercised on screen (the test copy had neither). Reduced motion was checked by faking the browser setting for the script-driven parts.
 - README screenshots still show the old name and the old filter bar.
 - The older suites (Excel 264, roles 16, reset 50, backup 64) lived in a temporary folder that has since been cleared; they were not re-run for the 2026-11-26 changes. Write new ones into the repository when the next big change comes.
 - Region comes from site names; sites such as "Head Office", "Base Site", "Robo-..." and "Ultrafine - ..." form their own regions unless added to the region rules.

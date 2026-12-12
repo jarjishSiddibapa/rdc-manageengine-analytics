@@ -18,6 +18,8 @@ import AdminSettings from './AdminSettings';
 import { askToLeave } from '../hooks/useUnsavedGuard';
 import { passwordHint, passwordRules, useAppConfig } from '../context/AppConfig';
 import { copyText } from '../utils/clipboard';
+import HoldButton from '../components/motion/HoldButton';
+import useScramble from '../components/motion/useScramble';
 
 const { Text, Paragraph } = Typography;
 const at = v => (v ? dayjs(v).format('DD-MMM-YYYY hh:mm A') : 'Never');
@@ -158,6 +160,7 @@ function ResetPassword({ user, onClose }) {
   const [custom, setCustom] = useState(false);
   const [password, setPassword] = useState('');
   const [result, setResult] = useState(null);
+  const revealed = useScramble(result || '', { ms: 900 });
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
   const { config } = useAppConfig();
@@ -184,7 +187,7 @@ function ResetPassword({ user, onClose }) {
         <>
           <Alert type="success" showIcon title="New password created" description="Share it with them privately. It is shown only now, and they must change it when they sign in." style={{ margin: '12px 0' }} />
           <Space.Compact style={{ width: '100%' }}>
-            <Input readOnly value={result} aria-label="New password" style={{ fontFamily: 'Consolas, monospace' }} onFocus={e => e.target.select()} />
+            <Input readOnly value={revealed} aria-label="New password" style={{ fontFamily: 'Consolas, monospace' }} onFocus={e => e.target.select()} />
             <Button icon={<CopyOutlined />} onClick={() => copy(result, message)}>Copy</Button>
           </Space.Compact>
         </>
@@ -297,10 +300,15 @@ function Users() {
               });
             } else if (key === 'enable') act(u.id, { active: true }, () => adminAPI.updateUser(u.id, { active: true }), 'Account enabled');
             else if (key === 'delete') {
-              modal.confirm({
-                title: `Delete ${u.name}?`, okText: 'Delete user', okButtonProps: { danger: true }, icon: <DeleteOutlined style={{ color: '#d03b3b' }} />,
+              const dialog = modal.confirm({
+                title: `Delete ${u.name}?`, icon: <DeleteOutlined style={{ color: '#d03b3b' }} />,
                 content: `This permanently removes ${u.email}. Their past activity stays in the log. To keep the account but block sign-in, disable it instead.`,
-                onOk: () => act(u.id, { removed: true }, () => adminAPI.deleteUser(u.id), 'User deleted'),
+                footer: (_, { CancelBtn }) => (
+                  <div className="ant-modal-confirm-btns">
+                    <CancelBtn />
+                    <HoldButton onConfirm={() => { dialog.destroy(); act(u.id, { removed: true }, () => adminAPI.deleteUser(u.id), 'User deleted'); }}>Hold to delete user</HoldButton>
+                  </div>
+                ),
               });
             }
           },

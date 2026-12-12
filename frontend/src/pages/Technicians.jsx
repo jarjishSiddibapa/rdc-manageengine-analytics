@@ -1,12 +1,14 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Empty, Grid, Input, Select, Table, Tag, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Empty, Grid, Input, Table, Tag, Tooltip, Typography, message } from 'antd';
 import { FileExcelOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
 import { reportAPI } from '../services/api';
 import { useFilters } from '../context/Filters';
 import { useAuth } from '../context/Auth';
 import TechnicianStatus from '../components/TechnicianStatus';
-import { technicianOptions } from '../utils/technicians';
+import ActionButton from '../components/motion/ActionButton';
+import TechnicianHand from '../components/motion/TechnicianHand';
+import TechnicianPicker from '../components/motion/TechnicianPicker';
 import FilterBar from '../components/FilterBar';
 import { Kpi, KpiGrid } from '../components/Kpi';
 import { ChartCard, ScatterPlot } from '../components/charts';
@@ -63,7 +65,6 @@ export default function Technicians() {
   const params = buildParams(false);
   const paramsKey = JSON.stringify(params);
   const { data, loading, error, reload } = useAbortableLoad(signal => cancellable.overview(params, signal), [paramsKey, dataVersion]);
-  const [exporting, setExporting] = useState(false);
   const [typed, setTyped] = useState('');
   const query = useDebounced(typed.trim().toLowerCase(), 250);
   const [density, setDensity] = usePersistedState('mea.an.density', 'small');
@@ -142,8 +143,7 @@ export default function Technicians() {
   const busiest = useMemo(() => [...allRows].filter(t => t.key !== '(Unassigned)').sort((a, b) => b.closed - a.closed)[0], [allRows]);
 
   async function exportReport() {
-    setExporting(true);
-    try { await reportAPI.dashboard(params); } catch (e) { message.error(e.message || 'The report could not be created'); } finally { setExporting(false); }
+    try { await reportAPI.dashboard(params); return true; } catch (e) { message.error(e.message || 'The report could not be created'); return false; }
   }
 
   return (
@@ -151,14 +151,13 @@ export default function Technicians() {
       <p className="page-intro">Everyone who has been assigned SRs, side by side. Open any technician for their complete analysis: trends, workload, comparison with the team and every SR behind the numbers.</p>
       <div className="filterbar tech-bar">
         <UserOutlined style={{ color: '#4f46e5' }} />
-        <Select
-          showSearch placeholder="Choose a technician to open their page..." style={{ width: 360, maxWidth: '100%' }} optionFilterProp="label" aria-label="Open a technician"
-          options={technicianOptions((meta?.facets?.technicians || []).filter(t => !t.unassigned))}
-          onChange={open} value={null}
+        <TechnicianPicker
+          placeholder="Choose a technician to open their page..." style={{ width: 360, maxWidth: '100%' }} label="Open a technician"
+          technicians={(meta?.facets?.technicians || []).filter(t => !t.unassigned)} rows={allRows} onChange={open}
         />
         <span className="grow" />
         {canManage && <Button icon={<TeamOutlined />} onClick={() => setManaging(true)}>Active / inactive{inactiveCount ? ` (${inactiveCount} inactive)` : ''}</Button>}
-        <Button type="primary" icon={<FileExcelOutlined />} loading={exporting} disabled={!data} onClick={exportReport}>Excel report</Button>
+        <ActionButton type="primary" icon={<FileExcelOutlined />} disabled={!data} run={exportReport} label="Excel report" busyLabel="Preparing…" doneLabel="Downloaded" />
       </div>
       <FilterBar showTechnicians={false} aggregation />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} action={<Button size="small" onClick={reload}>Retry</Button>} />}
@@ -174,6 +173,8 @@ export default function Technicians() {
           <Kpi loading={pending} label="Most SRs closed" value={busiest ? fmtInt(busiest.closed) : '-'} sub={busiest?.key} accent={SERIES[0]}
             hint="Highest number of closed SRs for a single technician within the date range." />
         </KpiGrid>
+
+        <TechnicianHand rows={allRows} onOpen={open} figure={A.pick} word={A.word} />
 
         <div className="grid g-wide">
           <ChartCard

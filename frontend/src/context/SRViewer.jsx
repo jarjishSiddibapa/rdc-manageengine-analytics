@@ -1,9 +1,9 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Alert, Button, Descriptions, Grid, Modal, Segmented, Skeleton, Tabs, Tag, Tooltip, message } from 'antd';
+import { Alert, Button, Descriptions, Grid, Modal, Segmented, Skeleton, Space, Tabs, Tag, Tooltip, message } from 'antd';
 import {
   CaretRightOutlined, CheckOutlined, ClockCircleOutlined, CommentOutlined, CopyOutlined, FileExcelOutlined, FileTextOutlined, FlagOutlined, MergeCellsOutlined,
-  MessageOutlined, PaperClipOutlined, PauseOutlined, PlusOutlined, ReloadOutlined, SendOutlined, SwapOutlined, SyncOutlined, TagOutlined, TeamOutlined,
+  MessageOutlined, PaperClipOutlined, PauseOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SendOutlined, SwapOutlined, SyncOutlined, TagOutlined, TeamOutlined,
   UndoOutlined, UserAddOutlined, UserDeleteOutlined,
 } from '@ant-design/icons';
 import { reportAPI } from '../services/api';
@@ -14,6 +14,13 @@ import { ANT_STATUS_TAG } from '../theme';
 import { formatDuration } from '../utils/duration';
 import '../styles/analytics.css';
 import { copyText } from '../utils/clipboard';
+import { useAppConfig } from './AppConfig';
+import ActionButton from '../components/motion/ActionButton';
+import ReceiptPrinter from '../components/motion/ReceiptPrinter';
+import SrTicket from '../components/motion/SrTicket';
+import TimelineReplay from '../components/motion/TimelineReplay';
+import useScrollFade from '../components/motion/useScrollFade';
+import { srSlip } from '../components/motion/slips';
 
 const Context = createContext(() => {});
 const dash = v => (v === null || v === undefined || v === '' ? '-' : v);
@@ -48,8 +55,23 @@ const FILTERS = [
   { value: 'status', label: 'Status' }, { value: 'work', label: 'Work & changes' },
 ];
 
-function Timeline({ events }) {
+const kindOf = event => KIND[event.kind] || FALLBACK;
+
+function Timeline({ row }) {
+  const { events } = row;
   const [filter, setFilter] = useState('all');
+  const [position, setPosition] = useState(null);
+  const box = useRef(null);
+  const fade = useScrollFade();
+  const boxRef = useCallback(node => { box.current = node; fade(node); }, [fade]);
+  const current = position === null ? null : events?.[position]?.seq;
+  // Keeps the replayed event in view by moving only the list, never the window around it.
+  useEffect(() => {
+    const list = box.current;
+    const item = list?.querySelector('.tl-current');
+    if (item) list.scrollTo({ top: item.offsetTop - list.clientHeight / 3, behavior: 'smooth' });
+  }, [current]);
+  const replay = useCallback(next => { setFilter('all'); setPosition(next); }, []);
   const grouped = useMemo(() => {
     const out = [];
     let previous = null;
@@ -69,18 +91,20 @@ function Timeline({ events }) {
   const span = dayjs(last.at).diff(dayjs(first.at), 'minute');
   return (
     <div>
+      <TimelineReplay row={row} events={events} kindOf={kindOf} position={position} onPosition={replay} />
       <div className="an-tl-tools">
         <Segmented size="small" value={filter} onChange={setFilter} options={FILTERS} aria-label="Filter the timeline" />
         <span>{events.length} events{span > 0 ? ` over ${formatDuration(span)}` : ''}</span>
       </div>
       {grouped.length === 0 && <div className="an-muted">No events of this kind.</div>}
+      <div ref={boxRef} className="tl-scroll scroll-fade bottom-only" tabIndex={0} role="region" aria-label="Timeline events">
       <ol className="an-tl">
         {grouped.map((e, i) => {
           const Icon = e.meta.icon;
           const newDay = i === 0 || grouped[i - 1].day !== e.day;
           return [
             newDay ? <li key={`day-${e.seq}`} className="an-tl-dayrow"><div className="an-tl-day">{e.day}</div></li> : null,
-            <li key={e.seq}>
+            <li key={e.seq} className={e.seq === current ? 'tl-current' : undefined} aria-current={e.seq === current ? 'step' : undefined}>
               <span className="an-tl-ico" style={{ background: e.meta.color }} aria-hidden="true"><Icon /></span>
               <div>
                 <div className="an-tl-main"><span className="an-kind-label" style={{ color: e.meta.color }}>{e.meta.label}</span>{e.summary}</div>
@@ -95,6 +119,7 @@ function Timeline({ events }) {
           ];
         })}
       </ol>
+      </div>
     </div>
   );
 }
@@ -105,21 +130,21 @@ const SRViewerModal = memo(function SRViewerModal({ state, onClose, onRetry }) {
   const mobile = !screens.md;
   const { row, loading, error, open } = state;
   const [tab, setTab] = useState('details');
-  const [exporting, setExporting] = useState(false);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => { if (open) setTab('details'); }, [open, row?.me_id]);
+  const [printing, setPrinting] = useState(false);
+  const { config } = useAppConfig();
+  useEffect(() => { setPrinting(false); if (open) setTab('details'); }, [open, row?.me_id]);
 
   const h = row?.handling?.[basis] || row?.handling?.assigned;
   const ready = !!h?.history_ready;
-  const turnaround = row ? (basis === 'raised' ? row.turnaround_raised_minutes : row.turnaround_assigned_minutes) : null;
   const columns = mobile ? 1 : 2;
 
   async function exportSR() {
-    setExporting(true);
-    try { await reportAPI.request(row.me_id); } catch (e) { message.error(e.message || 'The download failed'); } finally { setExporting(false); }
+    try { await reportAPI.request(row.me_id); return true; } catch (e) { message.error(e.message || 'The download failed'); return false; }
   }
   async function copy() {
-    if (await copyText(String(row.display_id))) { setCopied(true); message.success(`SR ${row.display_id} copied`); setTimeout(() => setCopied(false), 1800); } else message.error('Could not copy');
+    if (await copyText(String(row.display_id))) return true;
+    message.error('Could not copy');
+    return false;
   }
 
   const details = row && (
@@ -173,15 +198,18 @@ const SRViewerModal = memo(function SRViewerModal({ state, onClose, onRetry }) {
     <div className="an-viewer-head">
       <h3>{row ? `SR ${row.display_id}` : 'SR'}</h3>
       {row && (
-        <Tooltip title={copied ? 'Copied' : 'Copy the SR number'}>
-          <Button size="small" type="text" icon={copied ? <CheckOutlined /> : <CopyOutlined />} onClick={copy} aria-label={`Copy SR number ${row.display_id}`} />
-        </Tooltip>
+        <ActionButton size="small" type="text" icon={<CopyOutlined />} run={copy} label="Copy" busyLabel="Copy" doneLabel="Copied" aria-label={`Copy SR number ${row.display_id}`} />
       )}
-      {row && <Tag color={ANT_STATUS_TAG[row.status]} style={{ marginInlineEnd: 0 }}>{row.status}</Tag>}
       {row?.priority && <Tag style={{ marginInlineEnd: 0 }}>{row.priority}</Tag>}
     </div>
   );
 
+  const actions = (
+    <Space size={6}>
+      <Button size="small" icon={<PrinterOutlined />} onClick={() => setPrinting(true)}>SR slip</Button>
+      <ActionButton size="small" icon={<FileExcelOutlined />} run={exportSR} label={mobile ? 'Excel' : 'Excel (details + timeline)'} busyLabel="Preparing…" doneLabel="Downloaded" />
+    </Space>
+  );
   return (
     <Modal
       open={open} onCancel={onClose} footer={null} width={mobile ? '100vw' : 880} centered={!mobile} title={title} destroyOnHidden
@@ -193,28 +221,25 @@ const SRViewerModal = memo(function SRViewerModal({ state, onClose, onRetry }) {
       )}
       {row && (
         <div className="an-viewer-body">
-          <div className="an-viewer-subject">{row.subject || '(No subject)'}</div>
-          <div className="an-viewer-people">
-            <span>Technician: <b>{row.technician || '(Unassigned)'}</b></span>
-            <span>Requester: <b>{row.requester || '-'}</b></span>
-            {row.category && <span>{row.category}</span>}
-          </div>
+          <SrTicket row={row} basis={basis} />
           <div className="an-viewer-stats">
-            <div className="an-vstat"><span>Turnaround ({basis === 'raised' ? 'since raised' : 'since assigned'})</span><b>{turnaround === null || turnaround === undefined ? (row.status === 'Closed' ? '-' : 'Still open') : formatDuration(turnaround)}</b></div>
             {ready && <div className="an-vstat"><span>First reply</span><b>{h.first_response_minutes === null ? 'None yet' : formatDuration(h.first_response_minutes)}</b></div>}
             {ready && <div className="an-vstat"><span>Reassigned</span><b>{h.reassignments ? `${h.reassignments}×` : 'Never'}</b></div>}
             {ready && <div className="an-vstat"><span>Reopened</span><b>{h.reopens ? `${h.reopens}×` : 'Never'}</b></div>}
             {ready && <div className="an-vstat"><span>Replies (team / requester)</span><b>{h.tech_replies} / {h.requester_replies}</b></div>}
           </div>
+          {/* On a phone the two buttons get their own row, so all three tabs stay visible. */}
+          {mobile && <div className="viewer-actions">{actions}</div>}
           <Tabs
             size="small" activeKey={tab} onChange={setTab}
-            tabBarExtraContent={<Button size="small" icon={<FileExcelOutlined />} loading={exporting} onClick={exportSR}>{mobile ? 'Excel' : 'Excel (details + timeline)'}</Button>}
+            tabBarExtraContent={mobile ? null : actions}
             items={[
               { key: 'details', label: 'Details', children: details },
               { key: 'handling', label: 'Handling', children: handling },
-              { key: 'timeline', label: `Timeline${row.events?.length ? ` (${row.events.length})` : ''}`, children: <Timeline events={row.events} /> },
+              { key: 'timeline', label: `Timeline${row.events?.length ? ` (${row.events.length})` : ''}`, children: <Timeline key={row.me_id} row={row} /> },
             ]}
           />
+          <ReceiptPrinter slip={printing ? srSlip(row, basis, config) : null} onClose={() => setPrinting(false)} />
         </div>
       )}
     </Modal>

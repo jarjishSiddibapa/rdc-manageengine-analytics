@@ -2,6 +2,11 @@
 
 Newest first. One line per change that matters to a person using or maintaining the app.
 
+## 2026-12-12
+- **Animations across the app**, built for it (ideas from dqnamo.com/lab, no code copied; see [whats-new-animations.html](whats-new-animations.html)): the SR window opens as a service ticket with a status stamp, turnaround stub and Code 39 barcode; **SR slip** and sync receipts that can be printed; a tape-style replay of an SR's timeline with a speed knob; a hand of the top five on Technicians; rank stamps; a technician picker with figures; self-drawing trend lines; buttons that show Preparing / Downloaded / Syncing; a "tap" for connection tests.
+- **Hold to confirm** replaces the single click for deleting a user, deleting a backup file and rebuilding all SR history. With "reduce motion" switched on in the system it is an ordinary button, and the other effects are stilled.
+- On a phone, the SR window's buttons sit on their own row so all three tabs stay visible.
+
 ## 2026-12-10
 - **Security updates** for two advisories published since the last check, which failed the GitHub build: unzipper pinned to 0.12.5 inside exceljs (Zip Slip, GHSA-2756-j7rr-9464; the app never unpacks zip files to disk, so it was not reachable here) and react-router 7.18.4 to 7.18.7 (server-rendering flaws the app does not use). npm audit shows no high advisories again; 6 moderate remain inside exceljs.
 - **Every date in the Excel reports is a real Excel date** (sortable, filterable, usable in formulas): months ("By month closed", "Handling by month", the months across "Technician by month"), "Week starting", the raised / assigned / completed dates of a single-SR report, the closed-date filter (new "Closed from" / "Closed to" rows on the Summary) and "Generated" on chart downloads, which also now uses the portal time zone instead of UTC. Chart and table downloads from the screens turn month labels and dates into Excel dates on the server. Checked with a 42-check read-back of every report type.

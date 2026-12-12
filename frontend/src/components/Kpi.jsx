@@ -23,7 +23,7 @@ function Spark({ values, color }) {
   const [li, lv] = pts[pts.length - 1];
   return (
     <svg className="an-kpi-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Trend over the last ${values.length} months`}>
-      <path d={path} fill="none" stroke={color || '#4f46e5'} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      <path className="spark-draw" pathLength="1" d={path} fill="none" stroke={color || '#4f46e5'} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={x(li)} cy={y(lv)} r="2.6" fill={color || '#4f46e5'} stroke="#fff" strokeWidth="1.5" />
     </svg>
   );

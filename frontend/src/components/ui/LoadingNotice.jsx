@@ -5,7 +5,7 @@ export function LoadingNotice({ fullPage = false, label = 'Loading...' }) {
   if (fullPage) {
     return (
       <div className="boot" role="status" aria-live="polite">
-        <BrandMark size={52} />
+        <BrandMark size={52} trace />
         <span>{label}</span>
       </div>
     );

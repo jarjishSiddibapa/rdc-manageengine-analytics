@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDC ManageEngine SR Analytics: what now moves, and where</title>
+<style>
+  :root { --ink:#10132e; --ink2:#1c2050; --brand:#4f46e5; --deep:#312e9e; --soft:#eef0fe; --bg:#f4f5fb; --line:#e2e5f1; --muted:#5f6488; --good:#0f7a3d; --bad:#b42318; --amber:#f5b301; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 24px 8px; max-width:1100px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; } header p { margin:0; color:var(--muted); }
+  .wrap { max-width:1100px; margin:auto; padding:12px 24px 40px; display:grid; grid-template-columns:220px 1fr; gap:16px; }
+  nav { background:var(--ink); border-radius:14px; padding:10px; align-self:start; position:sticky; top:12px; }
+  nav button { display:flex; justify-content:space-between; width:100%; padding:9px 12px; border:0; border-radius:9px; background:none; color:#c7cae6; font:inherit; font-weight:600; cursor:pointer; text-align:left; }
+  nav button[aria-current="true"] { background:var(--ink2); color:#fff; box-shadow:inset 3px 0 var(--amber); }
+  nav .tour { margin-top:8px; background:var(--brand); color:#fff; justify-content:center; }
+  main { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; align-content:start; }
+  article { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; animation:rise .35s ease-out backwards; }
+  article h2 { font-size:15px; margin:0; } article p { margin:4px 0 10px; color:var(--muted); font-size:13px; }
+  article small { display:block; margin-top:8px; color:var(--muted); }
+  .stage { min-height:128px; border-radius:10px; background:var(--soft); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; padding:12px; overflow:hidden; }
+  .btn { border:0; border-radius:8px; padding:8px 18px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; box-shadow:0 3px 0 var(--deep); }
+  .btn:active { transform:translateY(3px); box-shadow:none; }
+  .mono { font-family:Consolas,monospace; }
+  .paper { width:170px; background:#fffef8; box-shadow:0 4px 12px #0002; font:11px/1.6 Consolas,monospace; padding:0 10px; max-height:0; overflow:hidden; transition:max-height 1.6s steps(14); }
+  .paper.on { max-height:200px; }
+  .reels { display:flex; gap:44px; background:var(--ink2); padding:12px 24px; border-radius:10px; }
+  .reel { width:34px; height:34px; border-radius:50%; background:repeating-conic-gradient(#fff 0 20deg,#111 0 45deg); border:7px solid #6b4a2b; }
+  .on .reel { animation:spin 1.2s linear infinite; }
+  .hold { position:relative; overflow:hidden; border:1px solid var(--bad); background:#fff; color:var(--bad); border-radius:8px; padding:8px 22px; font:inherit; font-weight:700; cursor:pointer; user-select:none; touch-action:none; }
+  .hold i { position:absolute; inset:0; background:#b4231833; transform:scaleX(0); transform-origin:left; }
+  .hold.holding i { transform:scaleX(1); transition:transform 1.2s linear; }
+  .hand { display:flex; } .pc { width:64px; height:92px; background:#fff; border:1px solid var(--line); border-radius:9px; margin-left:-14px; box-shadow:0 4px 10px #0002; display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--deep); transition:transform .25s; }
+  .pc:nth-child(1) { transform:rotate(-8deg) translateY(6px); } .pc:nth-child(3) { transform:rotate(8deg) translateY(6px); }
+  .hand:hover .pc { margin-left:4px; transform:none; } .pc:hover { transform:translateY(-8px)!important; }
+  .foil { background:linear-gradient(115deg,#dbeafe,#e9d5ff,#fce7f3,#fef3c7,#dbeafe); background-size:300% 100%; animation:foil 5s linear infinite; }
+  .ticket { display:flex; background:#fff; border-radius:10px; box-shadow:0 4px 12px #0001; cursor:pointer; }
+  .ticket div { padding:8px 12px; font-size:12px; } .stub { border-left:2px dashed var(--line); background:#fafbff; transition:transform .4s; text-align:center; }
+  .ticket.torn .stub { transform:translate(14px,6px) rotate(7deg); }
+  .bars { height:22px; width:80px; background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 4px,#111 4px 5px,#fff 5px 8px); }
+  .stamp { padding:6px; background:radial-gradient(circle,transparent 3px,#e7f6e7 3.4px) -6px -6px/12px 12px round; color:var(--good); }
+  .stamp b { display:block; padding:6px 14px; background:#e7f6e7; border:1px solid; letter-spacing:.6px; }
+  .stamp.go { animation:stamp .4s cubic-bezier(.2,1.4,.4,1) both; }
+  .list { height:96px; width:100%; overflow:auto; font-size:12.5px; -webkit-mask-image:linear-gradient(#0000,#000 var(--t,0px),#000 calc(100% - var(--b,26px)),#0000); }
+  .list div { padding:4px 8px; border-bottom:1px solid var(--line); }
+  .picker { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; font-size:12px; }
+  .picker button { display:block; width:100%; border:0; background:#fff; border-radius:6px; padding:5px; margin-bottom:4px; font:inherit; text-align:left; cursor:pointer; }
+  .picker output { background:#fff; border-radius:8px; padding:8px; }
+  svg path.draw { stroke-dasharray:1; animation:draw 1.2s ease-out both; }
+  .knob { width:52px; height:52px; border-radius:50%; border:0; background:linear-gradient(145deg,#fff,#cfd3e8); box-shadow:0 4px 10px #0003; position:relative; cursor:pointer; transition:transform .25s cubic-bezier(.2,1.6,.4,1); }
+  .knob::after { content:''; position:absolute; left:24px; top:5px; width:4px; height:14px; border-radius:2px; background:var(--ink); }
+  .tap { display:flex; align-items:center; gap:14px; } .chip { width:44px; height:34px; border-radius:8px; background:var(--ink2); }
+  .wave { width:12px; height:30px; border-right:3px solid var(--brand); border-radius:50%; opacity:.2; }
+  .tap.on .wave { animation:wave 1s ease-in-out 3; }
+  .none { color:var(--muted); border:2px dashed var(--line); border-radius:10px; padding:20px; text-align:center; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes foil { to { background-position:-300% 0; } }
+  @keyframes stamp { from { transform:scale(2) rotate(-14deg); opacity:0; } }
+  @keyframes draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  @keyframes wave { 50% { opacity:1; transform:scale(1.15); } }
+  @media (max-width:700px) { .wrap { grid-template-columns:1fr; padding:12px; } nav { position:static; display:flex; flex-wrap:wrap; gap:4px; } nav button { width:auto; gap:8px; } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>What now moves in the app, and where</h1>
+  <p>Pick a screen, then try each piece. The words in the demos are field names, not real SR data. The ideas come from dqnamo.com/lab; the code is the app's own (the site publishes no licence, so none was copied).</p>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Screens"></nav>
+  <main id="main" aria-live="polite"></main>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+// [screen, lab item, title, where / what it does, demo html, wire-up]
+const items = [
+  ['Every screen', 'Tactile Button', 'Buttons that press down', 'All main buttons (Sign in, Excel report, Sync SRs).', '<button class="btn">Sync SRs</button>'],
+  ['Every screen', 'Scramble Text', 'Text that settles into place', 'SR number on the SR ticket, the live sync counter in the top bar, and a newly reset password.', '<b class="mono" id="scr">SR number</b><button class="btn">Run</button>',
+    s => { const t = $('#scr', s), real = t.textContent; $('.btn', s).onclick = () => { let n = 0; const id = setInterval(() => { t.textContent = [...real].map((c, i) => i < n || c === ' ' ? c : 'ABCDEFGHJKMN23456789'[Math.random() * 20 | 0]).join(''); if (++n > real.length) clearInterval(id); }, 60); }; }],
+  ['Every screen', 'Dynamic Button', 'Buttons that say what they are doing', 'Sync / Deep sync, every Excel button (Preparing, then Downloaded) and Copy SR number.', '<button class="btn">Excel report</button>',
+    s => { const b = $('.btn', s); b.onclick = () => { b.textContent = 'Preparing…'; setTimeout(() => b.textContent = 'Downloaded ✓', 1200); setTimeout(() => b.textContent = 'Excel report', 2800); }; }],
+  ['Sign in', 'Logo Trace Loader', 'The brand mark draws itself', 'Start-up screen and sign-in page; the page then rises in.', '<svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round"><path class="draw" pathLength="1" d="M3 17l6-6 4 4 8-9"/></svg><button class="btn">Draw again</button>', s => replay(s)],
+  ['Dashboard', 'Animated Signature', 'Trend lines that draw themselves', 'The small lines on the figure cards. No signature was faked: only the drawing motion is used.', '<svg width="180" height="50" fill="none" stroke="#4f46e5" stroke-width="2"><path class="draw" pathLength="1" d="M4 40 L50 28 L95 33 L140 12 L176 18"/></svg><button class="btn">Draw again</button>', s => replay(s)],
+  ['Dashboard', 'Scroll Fade List', 'Lists fade where there is more', 'Chart data tables and the SR timeline list.', '<div class="list">' + ['Raised', 'Assigned', 'Work logged', 'Team reply', 'On hold', 'Resolved', 'Closed'].map(x => `<div>${x}</div>`).join('') + '</div>',
+    s => { const l = $('.list', s); l.onscroll = () => { l.style.setProperty('--t', l.scrollTop > 2 ? '22px' : '0px'); l.style.setProperty('--b', l.scrollTop + l.clientHeight < l.scrollHeight - 2 ? '26px' : '0px'); }; }],
+  ['Technicians', 'Playing Cards', 'A hand of the top five', '“Most SRs closed”. Pick a card to open that technician. Swipe sideways on a phone.', '<div class="hand"><div class="pc">#2</div><div class="pc foil">#1</div><div class="pc">#3</div></div>'],
+  ['Technicians', 'Iridescent Foil', 'Foil for first place', 'The #1 card and the #1 rank stamp.', '<div class="pc foil" style="margin:0">#1</div>'],
+  ['Technicians', 'Advanced Model Selector', 'Technician picker with figures', 'Each name carries its figures; the side panel follows the pointer.', '<div class="picker"><div><button>Technician A</button><button>Technician B</button></div><output>Closed · Open now · Average</output></div>',
+    s => s.querySelectorAll('button').forEach(b => b.onmouseenter = b.onfocus = () => $('output', s).textContent = b.textContent + ': Closed · Open now · Average')],
+  ['Technician page', 'Stamp', 'Ranks and status as postage stamps', 'Rank by volume, speed and closures within 3 days; the SR status on the ticket.', '<div class="stamp go"><b>CLOSED</b></div><button class="btn">Stamp</button>',
+    s => $('.btn', s).onclick = () => { const e = $('.stamp', s); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }],
+  ['SR window', 'Ticket', 'The SR as a service ticket', 'Subject, technician, requester, raised, assigned, completed; turnaround and a scannable barcode on the tear-off stub. Click it.', '<div class="ticket"><div><b>Subject</b><br>Technician · Requester<br>Raised · Assigned · Completed</div><div class="stub">Turnaround<div class="bars"></div>SR number</div></div>',
+    s => $('.ticket', s).onclick = e => e.currentTarget.classList.toggle('torn')],
+  ['SR window', 'Receipt Printer', 'SR slip and sync receipt', 'Prints a slip of the SR (and, on Data & sync, of a sync run) that can be sent to a real printer.', '<button class="btn">SR slip</button><div class="paper"><br><b>SR SLIP</b><br>SR No<br>Subject<br>Status<br>Technician<br>Raised<br>Assigned<br>Completed<br>Turnaround<br><br></div>',
+    s => $('.btn', s).onclick = () => { const p = $('.paper', s); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }],
+  ['SR window', 'Cassette Audio Player', 'Replay an SR as a tape', 'Timeline tab: play, step or drag through the events; the current one is highlighted.', '<div class="reels"><div class="reel"></div><div class="reel"></div></div><b class="mono">000 / 004</b><button class="btn">Play</button>',
+    s => { let id; const b = $('.btn', s), o = $('.mono', s); b.onclick = () => { clearInterval(id); if (s.classList.toggle('on')) { b.textContent = 'Pause'; let n = 0; id = setInterval(() => { o.textContent = '00' + Math.min(++n, 4) + ' / 004'; if (n >= 4) b.click(); }, 700); } else b.textContent = 'Play'; }; }],
+  ['SR window', 'Detent Knob', 'A speed knob for the replay', '0.5×, 1×, 2×, 4×. Click to turn.', '<button class="knob" aria-label="Turn speed knob"></button><b>1×</b>',
+    s => { let i = 1; $('.knob', s).onclick = () => { i = (i + 1) % 4; $('.knob', s).style.transform = `rotate(${(i - 1) * 55}deg)`; $('b', s).textContent = ['0.5×', '1×', '2×', '4×'][i]; }; }],
+  ['Data & sync and Admin', 'Hold to Confirm', 'Hold to do what cannot be undone', 'Delete a user, delete a backup file, rebuild all SR history. Letting go early does nothing. With reduced motion it is an ordinary button.', '<button class="hold"><i></i><span style="position:relative">Hold to delete user</span></button><span></span>',
+    s => { const b = $('.hold', s), o = $('.stage>span', s) || s.lastElementChild; let t; const stop = () => { clearTimeout(t); t = 0; b.classList.remove('holding'); }; const go = () => { if (t) return; o.textContent = ''; b.classList.add('holding'); t = setTimeout(() => { stop(); o.textContent = 'Confirmed (demo only)'; }, 1200); }; b.onpointerdown = go; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) go(); } }; b.onkeyup = stop; }],
+  ['Data & sync and Admin', 'Contactless Payment', 'Connection test as a “tap”', 'Admin > Connections: the ManageEngine and email tests show the tap, then a tick or a cross with the real message. No sound.', '<div class="tap"><div class="chip"></div><div class="wave"></div><div class="wave"></div><b></b></div><button class="btn">Test connection</button>',
+    s => $('.btn', s).onclick = () => { const t = $('.tap', s); t.classList.remove('on'); $('b', t).textContent = ''; void t.offsetWidth; t.classList.add('on'); setTimeout(() => $('b', t).textContent = '✓ or ✕', 1800); }],
+  ['Not used', 'Magnetic Drop Zone', 'Left out on purpose', 'The app has no file upload (a backup is restored by hand), so a drop zone would have nothing to do.', '<div class="none">No upload in this app</div>'],
+];
+function replay(s) { $('.btn', s).onclick = () => { const p = $('path', s); p.classList.remove('draw'); void p.getBoundingClientRect(); p.classList.add('draw'); }; }
+
+const screens = [...new Set(items.map(i => i[0]))];
+const nav = $('#nav'), main = $('#main');
+let timer = null, at = 0;
+function show(n) {
+  at = n;
+  nav.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-current', +b.dataset.n === n));
+  main.innerHTML = '';
+  items.filter(i => i[0] === screens[n]).forEach((i, k) => {
+    const a = document.createElement('article');
+    a.style.animationDelay = k * 70 + 'ms';
+    a.innerHTML = `<h2>${i[2]}</h2><p>${i[3]}</p><div class="stage">${i[4]}</div><small>Lab item: ${i[1]}</small>`;
+    main.append(a);
+    if (i[5]) i[5]($('.stage', a));
+  });
+}
+screens.forEach((name, n) => {
+  const b = document.createElement('button');
+  b.dataset.n = n;
+  b.innerHTML = `<span>${name}</span><span>${items.filter(i => i[0] === name).length}</span>`;
+  b.onclick = () => { stopTour(); show(n); };
+  nav.append(b);
+});
+const tour = document.createElement('button');
+tour.className = 'tour';
+function stopTour() { clearInterval(timer); timer = null; tour.textContent = 'Play the tour'; }
+tour.onclick = () => {
+  if (timer) return stopTour();
+  tour.textContent = 'Stop the tour';
+  const step = () => { document.querySelectorAll('.stage').forEach(s => { const b = $('.btn,.knob,.ticket', s); if (b) b.click(); }); };
+  step();
+  timer = setInterval(() => { show((at + 1) % screens.length); setTimeout(step, 500); }, 5000);
+};
+nav.append(tour);
+stopTour();
+show(0);
+</script>
+</body>
+</html>

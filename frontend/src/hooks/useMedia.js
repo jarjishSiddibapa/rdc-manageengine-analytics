@@ -16,3 +16,7 @@ export default function useMedia(query) {
 
 export const MOBILE_QUERY = '(max-width: 900px)';
 export const useIsMobile = () => useMedia(MOBILE_QUERY);
+
+// The person asked their device for less movement: JavaScript-driven animations check this (CSS ones are stopped in index.css).
+export const CALM_QUERY = '(prefers-reduced-motion: reduce)';
+export const useCalm = () => useMedia(CALM_QUERY);

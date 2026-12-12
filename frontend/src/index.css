@@ -186,9 +186,6 @@ a { color: var(--brand); }
 .insight-list li { position: relative; padding-left: 17px; overflow-wrap: anywhere; }
 .insight-list .dot { position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
 .dot.good { background: #0ca30c !important; } .dot.warn { background: #ec835a !important; } .dot.bad { background: #d03b3b !important; } .dot.info { background: #6250d6 !important; }
-.rank-badge { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-deep); min-width: 96px; }
-.rank-badge b { font-size: 18px; line-height: 1.2; }
-.rank-badge span { font-size: 11px; color: var(--text-2); }
 
 /* ── Login ── */
 .login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--surface); }
